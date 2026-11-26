@@ -174,3 +174,9 @@ type = "F32"
 name = "World bounding sphere radius"
 description = "The radius of the world bounding sphere of this entity."
 attributes = ["Debuggable"]
+
+[components.visible]
+type = "Bool"
+name = "Visible"
+description = "Declarative presentation visibility. Absent means visible. False hides this entity and all descendants without unloading assets or changing gameplay/physics. This state is independent of renderer-owned scene membership."
+attributes = ["Debuggable", "Networked", "Store"]

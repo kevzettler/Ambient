@@ -18,6 +18,7 @@ use crate::{
         PlatformSendStream,
     },
     client_game_state::ClientGameState,
+    client_world::ClientWorld,
     diff_serialization::DiffSerializer,
     log_task_result,
     proto::*,
@@ -40,7 +41,7 @@ pub(crate) enum ClientProtoState {
 }
 
 /// Holds the material world of the client.
-pub type SharedClientGameState = Arc<Mutex<ClientGameState>>;
+pub type SharedClientGameState<T = ClientGameState> = Arc<Mutex<T>>;
 
 impl ClientProtoState {
     pub fn process_disconnect(&mut self) {
@@ -97,16 +98,16 @@ impl ClientProtoState {
     }
 
     #[cfg(not(target_os = "unknown"))]
-    pub fn process_client_stats(
+    pub fn process_client_stats<T: ClientWorld>(
         &mut self,
-        state: &SharedClientGameState,
+        state: &SharedClientGameState<T>,
         stats: crate::client::NetworkStats,
     ) {
         use crate::client::client_network_stats;
 
         let mut gs = state.lock();
         tracing::debug!(?stats, "Client network stats");
-        gs.world.add_resource(client_network_stats(), stats);
+        gs.world_mut().add_resource(client_network_stats(), stats);
     }
 
     /// Returns `true` if the client state is [`Pending`].
@@ -128,30 +129,30 @@ impl ClientProtoState {
 }
 
 impl ConnectedClient {
-    pub fn process_diff(
+    pub fn process_diff<T: ClientWorld>(
         &mut self,
-        state: &SharedClientGameState,
+        state: &SharedClientGameState<T>,
         diff: Bytes,
     ) -> anyhow::Result<()> {
         let diff = self.diff_serializer.deserialize(diff)?;
         let mut gs = state.lock();
         tracing::trace!(diff=?diff.len(), "Applying diff");
-        diff.apply(&mut gs.world, Entity::new().with(is_remote_entity(), ()));
+        diff.apply(gs.world_mut(), Entity::new().with(is_remote_entity(), ()));
         Ok(())
     }
 
     /// Processes an incoming datagram
-    pub fn process_datagram(
+    pub fn process_datagram<T: ClientWorld>(
         &mut self,
-        state: &SharedClientGameState,
+        state: &SharedClientGameState<T>,
         mut data: Bytes,
     ) -> anyhow::Result<()> {
         let id = data.try_get_u32()?;
 
         let mut gs = state.lock();
         let gs = &mut *gs;
-        let world = &mut gs.world;
-        let assets = gs.assets.clone();
+        let assets = gs.assets().clone();
+        let world = gs.world_mut();
 
         let (name, handler) = world
             .resource(datagram_handlers())
@@ -166,7 +167,11 @@ impl ConnectedClient {
     }
 
     /// Processes a server initiated unidirectional stream
-    pub fn process_uni(&mut self, state: &SharedClientGameState, mut recv: PlatformRecvStream) {
+    pub fn process_uni<T: ClientWorld>(
+        &mut self,
+        state: &SharedClientGameState<T>,
+        mut recv: PlatformRecvStream,
+    ) {
         let state = state.clone();
 
         let task = log_task_result(
@@ -177,8 +182,8 @@ impl ConnectedClient {
                 let handler = {
                     let mut gs = state.lock();
                     let gs = &mut *gs;
-                    let world = &mut gs.world;
-                    let assets = gs.assets.clone();
+                    let assets = gs.assets().clone();
+                    let world = gs.world_mut();
 
                     let (name, handler) = world
                         .resource(uni_stream_handlers())
@@ -208,9 +213,9 @@ impl ConnectedClient {
     }
 
     /// Processes a server initiated bidirectional stream
-    pub fn process_bi(
+    pub fn process_bi<T: ClientWorld>(
         &mut self,
-        state: &SharedClientGameState,
+        state: &SharedClientGameState<T>,
         send: PlatformSendStream,
         mut recv: PlatformRecvStream,
     ) {
@@ -223,8 +228,8 @@ impl ConnectedClient {
             let handler = {
                 let mut gs = state.lock();
                 let gs = &mut *gs;
-                let world = &mut gs.world;
-                let assets = gs.assets.clone();
+                let assets = gs.assets().clone();
+                let world = gs.world_mut();
 
                 let (name, handler) = world
                     .resource(bi_stream_handlers())
@@ -246,5 +251,136 @@ impl ConnectedClient {
         rt.spawn_local(task);
         #[cfg(not(target_os = "unknown"))]
         rt.spawn(task);
+    }
+}
+
+#[cfg(test)]
+mod simulation_tests {
+    use super::*;
+    use crate::client_world::ClientSimulation;
+    use ambient_core::transform::translation;
+    use ambient_ecs::{EntityId, FnSystem, FrameEvent, SystemGroup, WorldChange, WorldDiff};
+    use bytes::BufMut;
+
+    #[tokio::test]
+    async fn replicated_visibility_hides_before_loading_and_restores_without_replacing_entities() {
+        use ambient_core::{hierarchy::parent, visibility::{is_visible, visible}};
+        ambient_app::init_all_components();
+        crate::init_all_components();
+        let assets = AssetCache::new(ambient_sys::task::RuntimeHandle::current());
+        ambient_core::RuntimeKey.insert(&assets, ambient_sys::task::RuntimeHandle::current());
+        let (ctl_tx, _ctl_rx) = flume::unbounded();
+        let resources = ambient_app::simulation_resources(assets.clone(), glam::uvec2(800,600), ctl_tx);
+        let state = Arc::new(Mutex::new(ClientSimulation::new(assets, resources,
+            SystemGroup::new("replicated-visibility", vec![]))));
+        let root = EntityId::new();
+        let child = EntityId::new();
+        let mut codec = DiffSerializer::default();
+        let mut connected = ConnectedClient { diff_serializer: Default::default(), main_package_name: "test".into() };
+        let spawn = codec.serialize(&WorldDiff { changes: vec![
+            WorldChange::Spawn(root, Entity::new().with(visible(), false)),
+            WorldChange::Spawn(child, Entity::new().with(parent(), root)),
+        ] }).unwrap();
+        connected.process_diff(&state, spawn).unwrap();
+        assert!(!is_visible(&state.lock().world, child).unwrap());
+        for shown in [true, false, true] {
+            let diff = codec.serialize(&WorldDiff { changes: vec![
+                WorldChange::SetComponents(root, Entity::new().with(visible(), shown))
+            ] }).unwrap();
+            connected.process_diff(&state, diff).unwrap();
+            assert_eq!(is_visible(&state.lock().world, child).unwrap(), shown);
+        }
+        let remove = codec.serialize(&WorldDiff { changes: vec![
+            WorldChange::RemoveComponents(root, vec![visible().desc()])
+        ] }).unwrap();
+        connected.process_diff(&state, remove).unwrap();
+        let state = state.lock();
+        assert!(is_visible(&state.world, child).unwrap());
+        assert!(state.world.exists(root) && state.world.exists(child));
+        assert!(!state.world.has_component(child, ambient_core::main_scene()));
+        assert!(state.world.resource_opt(ambient_core::gpu()).is_none());
+        assert!(state.world.resource_opt(ambient_gpu_ecs::gpu_world()).is_none());
+    }
+
+    #[tokio::test]
+    async fn replication_and_datagrams_advance_a_simulation_without_a_gpu_or_render_tick() {
+        ambient_app::init_all_components();
+        crate::init_all_components();
+        let assets = AssetCache::new(ambient_sys::task::RuntimeHandle::current());
+        ambient_core::RuntimeKey.insert(&assets, ambient_sys::task::RuntimeHandle::current());
+        let (ctl_tx, _ctl_rx) = flume::unbounded();
+        let resources =
+            ambient_app::simulation_resources(assets.clone(), glam::uvec2(800, 600), ctl_tx);
+        let id = EntityId::new();
+        let mut handlers = crate::client::DatagramHandlers::new();
+        handlers.insert(
+            123,
+            (
+                "simulation-test",
+                Arc::new(move |world, _, bytes| {
+                    assert_eq!(bytes.as_ref(), &[9]);
+                    world.set(id, translation(), glam::Vec3::splat(9.)).unwrap();
+                }),
+            ),
+        );
+        let state = Arc::new(Mutex::new(ClientSimulation::new(
+            assets,
+            resources.with(datagram_handlers(), handlers),
+            SystemGroup::new(
+                "simulation-test",
+                vec![
+                    Box::new(ambient_app::simulation_world_systems()),
+                    Box::new(FnSystem::new(move |world, _: &FrameEvent| {
+                        let position = world.get(id, translation()).unwrap();
+                        world
+                            .set(id, translation(), position + glam::Vec3::X)
+                            .unwrap();
+                    })),
+                ],
+            ),
+        )));
+        let mut server_codec = DiffSerializer::default();
+        let mut connected = ConnectedClient {
+            diff_serializer: Default::default(),
+            main_package_name: "test".into(),
+        };
+        let diff = server_codec
+            .serialize(&WorldDiff {
+                changes: vec![WorldChange::Spawn(
+                    id,
+                    Entity::new().with(translation(), glam::Vec3::ZERO),
+                )],
+            })
+            .unwrap();
+        connected.process_diff(&state, diff).unwrap();
+        state.lock().tick();
+        assert_eq!(
+            state.lock().world.get(id, translation()).unwrap(),
+            glam::Vec3::X
+        );
+        let mut packet = bytes::BytesMut::new();
+        packet.put_u32(123);
+        packet.put_u8(9);
+        connected.process_datagram(&state, packet.freeze()).unwrap();
+        {
+            use ambient_ecs::WorldEventsExt;
+            // Focus processing must remain safe on a real mouse event without
+            // any renderer/picking frame populating optional hit information.
+            state.lock().world.resource_mut(ambient_ecs::world_events()).add_message(
+                ambient_ecs::generated::messages::WindowMouseInput::new(true, 0_u32),
+            );
+        }
+        state.lock().tick();
+        let state = state.lock();
+        assert_eq!(
+            state.world.get(id, translation()).unwrap(),
+            glam::vec3(10., 9., 9.)
+        );
+        assert!(state.world.has_component(id, is_remote_entity()));
+        assert!(state.world.resource_opt(ambient_core::gpu()).is_none());
+        assert!(state
+            .world
+            .resource_opt(ambient_gpu_ecs::gpu_world())
+            .is_none());
     }
 }

@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Wing Rivals independent worker review</title>
+<style>body{margin:0;background:#111;color:#fff;font:12px monospace}canvas{position:fixed;width:100vw;height:100vh}aside{position:fixed;right:0;top:0;z-index:1;background:#000c;padding:10px;max-width:380px}pre{font-size:11px}</style>
+<body><main id="game-view" style="position:fixed;inset:0"></main><aside><b>Wing Rivals independent worker review</b>
+<p>Same worker host as normal startup. Captures measure render submissions; gameplay and performance acceptance remain in progress.</p>
+<button id="connect">Connect game</button><button id="stop" disabled>Stop</button><button id="capture" disabled>Capture 15s</button><button id="export" disabled>Export captures</button><pre id="status">Not connected</pre>
+<details><summary>Local development inspector</summary>
+<button id="inspect">Inspect world</button><select id="entities" aria-label="Entity"></select>
+<pre id="entity-data" style="max-height:180px;overflow:auto;white-space:pre-wrap"></pre>
+<textarea id="diff" aria-label="WorldDiff JSON" placeholder="WorldDiff JSON" style="width:100%;height:80px"></textarea>
+<button id="apply-diff">Apply server diff</button><pre id="editor-result"></pre></details></aside>
+<script type="module" src="/src/runtime/simulation-review.ts"></script></body></html>

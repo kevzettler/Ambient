@@ -13,6 +13,11 @@ rust-version = "1.70.0"
 
 [workspace.dependencies]
 
+ambient_model = { path = "../crates/model" }
+ambient_gpu_ecs = { path = "../crates/gpu_ecs" }
+ambient_gpu = { path = "../crates/gpu" }
+wgpu = { version = "0.16.3", features = ["serde", "trace", "replay"] }
+
 ambient_audio = { path = "../crates/audio" }
 ambient_sys = { path = "../crates/sys", features = [
     "console_error_panic_hook",
@@ -64,6 +69,7 @@ chrono = { version = "0.4", default-features = false, features = [
 ] }
 getrandom = { version = "0.2.8", features = ["js"] }
 web-sys = { version = "0.3", features = [
+    "OffscreenCanvas",
     "CanvasRenderingContext2d",
     "Document",
     "Element",

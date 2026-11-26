@@ -11,13 +11,15 @@ use std::collections::HashMap;
 #[element_component]
 pub fn MainApp(_hooks: &mut Hooks, server_url: String, settings: Settings) -> Element {
     tracing::info!("Connecting to {server_url:?}");
+    let mirror_enabled = settings.worker_mirror;
+    let user_id = settings
+        .user_id
+        .unwrap_or_else(ambient_client_shared::util::random_username);
 
     GameClientView {
         url: server_url,
         server_certificate_hash: settings.server_certificate_hash,
-        user_id: settings
-            .user_id
-            .unwrap_or_else(ambient_client_shared::util::random_username),
+        user_id: user_id.clone(),
         fail_on_version_mismatch: !settings.allow_version_mismatch,
         systems_and_resources: cb(|| {
             let mut resources = Entity::new();
@@ -39,12 +41,23 @@ pub fn MainApp(_hooks: &mut Hooks, server_url: String, settings: Settings) -> El
 
             (systems(), resources)
         }),
-        on_loaded: cb(move |_, game_state| {
+        on_loaded: cb(move |client, game_state| {
             let world = &mut game_state.world;
 
             wasm::initialize(world).unwrap();
 
             UICamera.el().spawn_static(world);
+            crate::runtime_stats::register_game(
+                client.game_state.clone(),
+                if game_state.renderer.shadows.is_some() {
+                    game_state.renderer.config.shadow_cascades as i32
+                } else {
+                    0
+                },
+            );
+            if mirror_enabled {
+                crate::worker_mirror::install(game_state, user_id.clone());
+            }
 
             Ok(Box::new(|| {
                 tracing::debug!("Disconnecting client");
@@ -72,6 +85,11 @@ fn systems() -> SystemGroup {
             // Box::new(ambient_physics::client_systems()),
             // Box::new(ambient_gizmos::client_systems()),
             Box::new(wasm::systems()),
+            Box::new(ambient_ecs::FnSystem::new(
+                |world, _: &ambient_ecs::FrameEvent| {
+                    crate::runtime_stats::observe_prediction(world);
+                },
+            )),
             Box::new(player::systems_final()),
         ],
     )

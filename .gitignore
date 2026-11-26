@@ -17,3 +17,14 @@ third_person_camera.cap
 
 guest/rust/examples/assets/unity/assets/TreePack
 fail_screenshot.png
+
+# Generated optional worker-renderer model fixture
+web/www/public/worker-assets/
+
+# Local profiling recordings and generated output; retain compact benchmark exports.
+/web/www/dist/
+/web/benchmarks/traces/
+/web/benchmarks/*.json.gz
+/web/benchmarks/*trace*.json
+**/__pycache__/
+*.pyc

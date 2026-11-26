@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ambient worker runtime</title>
+<style>body{margin:0;background:#101923;color:#e3efff;font:15px system-ui}main{max-width:1000px;margin:auto;padding:16px}canvas{display:block;width:100%;height:55vh;border:1px solid #435267}button{padding:9px;margin:8px 8px 8px 0}pre{white-space:pre-wrap}a{color:#8edaff}</style></head><body><main>
+<h1>Ambient worker runtime</h1><p>Independent engine vertical slice: CPU simulation → shared triple buffer → one render worker. Scene and Ambient-native health/energy bars share one GPU device, world and submission. WASD moves the first entity and drains energy; release keys to recharge.</p>
+<canvas id="scene" tabindex="0" aria-label="Worker-rendered scene and native HUD"></canvas>
+<div><button id="damage">Damage player</button><button id="heal">Restore health</button><button id="stall">Pause simulation for 2s</button><button id="sample" disabled>Sample 15s</button><button id="export" disabled>Export JSON</button></div>
+<p id="ownership">Starting separate simulation/render owners…</p><p id="progress"></p><pre id="status" role="status">Starting…</pre><pre id="samples"></pre>
+<p>This is an engine integration slice, not Wingrivals migration. Networking, guest execution and complete UI parity remain pending. Callback timing is not display presentation.</p>
+<p><a href="/">Original Ambient client</a> · <a href="/worker-probe.html?renderer=scene">Earlier probe</a></p>
+</main><script type="module" src="/src/runtime/main.ts"></script></body></html>

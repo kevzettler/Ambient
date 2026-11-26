@@ -16,8 +16,8 @@ use ambient_gpu_ecs::{ComponentToGpuSystem, GpuComponentFormat, GpuWorldSyncEven
 
 pub use ambient_ecs::generated::transform::components::{
     cylindrical_billboard_z, euler_rotation, inv_local_to_world, local_to_parent, local_to_world,
-    lookat_target, lookat_up, mesh_to_local, mesh_to_world, reset_scale, rotation, scale,
-    spherical_billboard, translation,
+    lookat_target, lookat_up, mesh_to_local, mesh_to_world, presentation_pose, reset_scale,
+    rotation, scale, spherical_billboard, translation,
 };
 use ambient_gpu::gpu::Gpu;
 use ambient_gpu_ecs::gpu_components;
@@ -385,6 +385,16 @@ impl TransformSystem {
                             *transform = Mat4::from_scale_rotation_translation(scaling, r, t);
                         }
                     }),
+                    // Apply after authoritative transform derivation and before hierarchy
+                    // propagation. Rendering children inherit the presented root while
+                    // gameplay translation/rotation remain server-owned.
+                    query_mut((local_to_world(),), (presentation_pose(),))
+                        .excl(parent())
+                        .to_system(|q, world, qs, _| {
+                            for (_, (matrix,), (&pose,)) in q.iter(world, qs) {
+                                *matrix = pose;
+                            }
+                        }),
                 ],
             ),
             post_parented_systems: SystemGroup::new(
@@ -599,5 +609,58 @@ pub fn get_world_rotation(world: &World, entity: EntityId) -> Result<Quat, ECSEr
             ECSError::NoSuchEntity { .. } => Err(err),
             ECSError::AddedResourceToEntity { .. } => Err(err),
         },
+    }
+}
+
+#[cfg(test)]
+mod presentation_tests {
+    use super::*;
+    use ambient_ecs::{Entity, WorldContext};
+
+    #[test]
+    fn presented_root_propagates_to_children_without_changing_authority() {
+        ambient_ecs::init_components();
+        crate::init_all_components();
+        let mut world = World::new("presentation-test", WorldContext::Client);
+        let authority = vec3(10., 0., 0.);
+        let presented =
+            Mat4::from_rotation_translation(Quat::from_rotation_z(1.), vec3(20., 4., 0.));
+        let child_offset = Mat4::from_translation(Vec3::X);
+        let child = Entity::new()
+            .with(local_to_world(), Mat4::IDENTITY)
+            .with(local_to_parent(), child_offset)
+            .spawn(&mut world);
+        let root = Entity::new()
+            .with(translation(), authority)
+            .with(rotation(), Quat::IDENTITY)
+            .with(local_to_world(), Mat4::IDENTITY)
+            .with(presentation_pose(), presented)
+            .with(children(), vec![child])
+            .spawn(&mut world);
+        world.add_component(child, parent(), root).unwrap();
+        let mut system = TransformSystem::new();
+        system.run(&mut world, &FrameEvent);
+        assert_eq!(world.get(root, translation()).unwrap(), authority);
+        assert_eq!(world.get(root, rotation()).unwrap(), Quat::IDENTITY);
+        assert_eq!(world.get(root, local_to_world()).unwrap(), presented);
+        assert_eq!(
+            world.get(child, local_to_world()).unwrap(),
+            presented * child_offset
+        );
+        // A subsequent network pose update remains authoritative but cannot overwrite presentation.
+        world.set(root, translation(), vec3(11., 0., 0.)).unwrap();
+        system.run(&mut world, &FrameEvent);
+        assert_eq!(world.get(root, local_to_world()).unwrap(), presented);
+        assert_eq!(
+            world.get(child, local_to_world()).unwrap(),
+            presented * child_offset
+        );
+        world.remove_component(root, presentation_pose()).unwrap();
+        world.set(root, translation(), vec3(11., 0., 0.)).unwrap();
+        system.run(&mut world, &FrameEvent);
+        assert_eq!(
+            world.get(root, local_to_world()).unwrap(),
+            Mat4::from_translation(vec3(11., 0., 0.))
+        );
     }
 }

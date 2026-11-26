@@ -343,14 +343,19 @@ fn run_game_logic(
     let gpu = hooks.world.resource(gpu()).clone();
 
     #[cfg(feature = "frame-dropping")]
-    let frame_dropping = Mutex::new(FrameDropping::new());
+    let frame_dropping = Mutex::new((0, FrameDropping::new()));
 
     use_frame(hooks, move |app_world| {
         #[cfg(feature = "frame-dropping")]
         {
             let now = Instant::now();
             let mut frame_dropping = frame_dropping.lock();
-            if frame_dropping.should_drop(now) {
+            let (enabled, epoch) = super::runtime_review::policy();
+            if frame_dropping.0 != epoch {
+                *frame_dropping = (epoch, FrameDropping::new());
+            }
+            if enabled && frame_dropping.1.should_drop(now) {
+                super::runtime_review::record_skip();
                 return;
             }
         }
@@ -372,12 +377,59 @@ fn run_game_logic(
     });
 }
 
-async fn handle_connection(
+/// Run the real WebTransport protocol against a CPU-only simulation owner.
+/// The caller schedules simulation ticks separately and owns cancellation of this future.
+/// No window, render target, device or UI tree is created here.
+pub async fn run_simulation_connection(
+    url: &str,
+    certificate_hash: Option<&[u8]>,
+    assets: &AssetCache,
+    user_id: String,
+    fail_on_version_mismatch: bool,
+    mut on_loaded: impl FnMut(
+        &AssetCache,
+        &str,
+        crate::client::ClientTransport,
+    ) -> anyhow::Result<(
+        Arc<Mutex<crate::client_world::ClientSimulation>>,
+        CleanupFunc,
+    )>,
+) -> anyhow::Result<()> {
+    let mut url = Url::parse(url).context("Malformed server URL")?;
+    if url.path() == "/servers/ensure-running" { url = resolve_hosted_server(assets, url).await?; }
+    let conn = Connection::connect_with_certificate_hash(url.as_str(), certificate_hash).await?;
+    let (proxy_tx, proxy_rx) = flume::bounded(32);
+    let transport = crate::client::ClientTransport(Arc::new(WebTransportProxy::new(proxy_tx)));
+    // Keep the control channel alive; dropping the connection future cancels the owner.
+    let (_control_tx, control_rx) = flume::bounded(1);
+    handle_connection(
+        conn,
+        assets,
+        user_id,
+        fail_on_version_mismatch,
+        move |assets, user_id| {
+            let (state, cleanup) = on_loaded(assets, user_id, transport.clone())?;
+            state
+                .lock()
+                .world
+                .add_resource(crate::client::client_transport(), Some(transport.clone()));
+            Ok((state, cleanup))
+        },
+        control_rx,
+        proxy_rx,
+    )
+    .await
+}
+
+pub(crate) async fn handle_connection<T: crate::client_world::ClientWorld>(
     mut conn: Connection,
     assets: &AssetCache,
     user_id: String,
     fail_on_version_mismatch: bool,
-    mut on_loaded: impl FnMut(&AssetCache, &str) -> anyhow::Result<(SharedClientGameState, CleanupFunc)>,
+    mut on_loaded: impl FnMut(
+        &AssetCache,
+        &str,
+    ) -> anyhow::Result<(SharedClientGameState<T>, CleanupFunc)>,
     control_rx: flume::Receiver<Control>,
     proxy_rx: flume::Receiver<ProxyMessage>,
 ) -> anyhow::Result<()> {
@@ -424,7 +476,11 @@ async fn handle_connection(
     let (shared_client_state, cleanup) = on_loaded(&assets, &user_id)?;
     let on_disconnect = move || cleanup();
 
-    scopeguard::defer!(on_disconnect());
+    super::runtime_review::connected(true);
+    scopeguard::defer!({
+        super::runtime_review::connected(false);
+        on_disconnect();
+    });
 
     let mut control_rx = control_rx.into_stream();
     let mut proxy_rx = proxy_rx.into_stream();
@@ -465,6 +521,7 @@ async fn handle_connection(
 
             Some(diff) = diff_stream.next() => {
                 connected.process_diff(&shared_client_state, diff?)?;
+                super::runtime_review::diff();
             }
         }
     }

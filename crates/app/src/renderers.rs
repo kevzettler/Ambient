@@ -22,6 +22,9 @@ use winit::{
 };
 
 components!("app-renderers", {
+    /// Opt-in diagnostic counter; absent on normal applications. Counts present() calls, not display presentation.
+    @[ambient_ecs::Resource]
+    benchmark_presented_frames: u64,
     ui_renderer: Arc<Mutex<UiRenderer>>,
     main_renderer: Arc<Mutex<MainRenderer>>,
 });
@@ -273,6 +276,9 @@ impl System for MainRenderer {
                 {
                     profiling::scope!("Present");
                     frame.present();
+                    if world.resource_opt(benchmark_presented_frames()).is_some() {
+                        *world.resource_mut(benchmark_presented_frames()) += 1;
+                    }
                 }
             } else {
                 profiling::scope!("Submit");
@@ -421,6 +427,9 @@ impl UiRenderer {
         {
             profiling::scope!("Present");
             frame.present();
+            if world.resource_opt(benchmark_presented_frames()).is_some() {
+                *world.resource_mut(benchmark_presented_frames()) += 1;
+            }
         }
         for action in post_submit {
             action();

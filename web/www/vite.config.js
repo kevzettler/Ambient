@@ -6,7 +6,11 @@ import { defineConfig } from "vite";
 export default defineConfig({
     plugins: [wasm()],
     // The generated WebAssembly loader uses top-level await.
-    build: { target: "es2022" },
+    build: {
+        target: "es2022",
+        rollupOptions: { input: { main: "index.html", workerProbe: "worker-probe.html", runtime: "runtime.html", legacyFixture: "legacy-fixture.html", gameReview: "simulation-review.html", legacyGame: "legacy-game.html" } },
+    },
+    worker: { format: "es", plugins: [wasm()] },
     server: {
         headers: {
             // Enables shared array buffers

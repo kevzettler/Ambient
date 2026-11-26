@@ -74,82 +74,64 @@ window.audioStop = () => {
     }
 };
 
-import("ambient_web")
-    .catch((e) => console.error("Error importing `ambient`:", e))
-    .then((ambient) => {
-        if (!ambient) {
-            console.error("Ambient is null");
-            return;
-        }
+import { startGameRuntime, type GameSession } from './runtime/game-host';
 
-        let target = window.document.getElementById("instance-container");
-
-        if (!target) {
-            console.error("No target");
-            return;
-        }
-
-        const urlParams = new URLSearchParams(window.location.search);
-        const packageId = urlParams.get('package_id');
-        const version = urlParams.get('version');
-        const deploymentId = urlParams.get('deployment_id');
-        const userId = urlParams.get('userId');
-        const context = urlParams.get('context');
-        const debuggerOn = urlParams.get('debugger') != null;
-        const serverUrl = urlParams.get('server_url');
-        const maxPlayers = urlParams.get('max_players');
-
-        let params = new URLSearchParams();
-        if (packageId) {
-            params.set('package_id', packageId);
-        }
-        if (version) {
-            params.set('version', version);
-        }
-        if (deploymentId) {
-            params.set('deployment_id', deploymentId);
-        }
-
-        if (maxPlayers) {
-            params.set('max_players', maxPlayers);
-        }
-       
-        if (context) {
-            params.set('context', context);
-        }
-
-        const url = serverUrl || (params.size != 0
-            ? `https://api.ambient.run/servers/ensure-running?${params.toString()}`
-            : import.meta.env.VITE_AMBIENT_SERVER_URL || "https://127.0.0.1:9000");
-
-        console.log(`Connecting to ${url}`)
-
-        // Local development uses a short-lived certificate pinned by the launcher.
-        const certificateHex = import.meta.env.DEV && url === "https://127.0.0.1:9000"
-            ? import.meta.env.VITE_AMBIENT_CERT_SHA256 : undefined;
-        if (certificateHex && !/^[0-9a-f]{64}$/i.test(certificateHex)) {
-            throw new Error("VITE_AMBIENT_CERT_SHA256 must be a SHA-256 hex digest");
-        }
-
-        let settings = {
-            enableLogging: true,
-            enablePanicHook: true,
-            logFilter: "info",
-            allowVersionMismatch: true,
-            debugger: debuggerOn,
-            userId: userId,
-            serverCertificateHash: certificateHex
-                ? certificateHex.match(/../g)!.map((byte: string) => parseInt(byte, 16))
-                : undefined,
-        };
-
-        (async () => {
-            try {
-                await ambient.start(target, url, settings)
-            }
-             catch (e) {
-                console.error("Error starting ambient: ", e);
-             }
-        })()
-        // setupAudio();
-    });
+const target = document.getElementById('instance-container')!;
+const query = new URLSearchParams(location.search);
+if (query.get('gameplayProfile') === '1') {
+    const width = Number(query.get('profileWidth')), height = Number(query.get('profileHeight'));
+    if (!Number.isInteger(width) || !Number.isInteger(height) || width < 320 || height < 240 || width > 4096 || height > 4096) throw new Error('Invalid profiling dimensions');
+    target.style.width = `${width / devicePixelRatio}px`; target.style.height = `${height / devicePixelRatio}px`;
+}
+const hosted = new URLSearchParams();
+for (const key of ['package_id','version','deployment_id','max_players','context']) {
+    const value = query.get(key); if (value) hosted.set(key,value);
+}
+const serverUrl = query.get('server_url') || (hosted.size ? `https://api.ambient.run/servers/ensure-running?${hosted}` : import.meta.env.VITE_AMBIENT_SERVER_URL || 'https://127.0.0.1:9000');
+const certificateHex = import.meta.env.DEV && serverUrl === 'https://127.0.0.1:9000' ? import.meta.env.VITE_AMBIENT_CERT_SHA256 as string | undefined : undefined;
+if (certificateHex && !/^[0-9a-f]{64}$/i.test(certificateHex)) throw new Error('Invalid local certificate pin');
+const diagnostics = query.get('runtimeStats') === '1';
+target.style.position = 'relative';
+const notice = document.createElement('div'), message = document.createElement('span'), retry = document.createElement('button');
+notice.style.cssText = 'position:absolute;z-index:10;inset:0;display:flex;align-items:center;justify-content:center;gap:12px;color:white;background:#1118;font:16px sans-serif';
+retry.textContent = 'Retry'; retry.hidden = true; notice.append(message,retry); target.append(notice);
+const stats = diagnostics ? document.createElement('pre') : undefined;
+if (stats) { stats.style.cssText = 'position:absolute;z-index:5;right:0;top:0;color:white;background:#000b;padding:10px;font:12px monospace;pointer-events:none'; target.append(stats); }
+let session: GameSession | undefined, previousFrames = 0, previousReport = 0;
+const health = { simulation: {}, render: {} };
+function launch() {
+    notice.style.display = 'flex'; message.textContent = 'Joining game…'; retry.hidden = true;
+    previousFrames = previousReport = 0; health.simulation = {}; health.render = {};
+    if (stats) stats.textContent = 'Connecting…';
+    try {
+        session = startGameRuntime(target, {
+            serverUrl, userId: query.get('userId'), diagnostics, allowVersionMismatch: import.meta.env.DEV,
+            certificateHash: certificateHex ? Uint8Array.from(certificateHex.match(/../g)!,byte=>parseInt(byte,16)) : undefined,
+            onEvent(data) {
+                if (data.type === 'ready') notice.style.display = 'none';
+                if (data.type === 'error') {
+                    console.error('Game runtime:', data);
+                    health.simulation = { type: 'stopped', predictionActive: false };
+                    health.render = { type: 'stopped' };
+                    notice.style.display = 'flex'; message.textContent = 'Connection interrupted.'; retry.hidden = false;
+                }
+                if (!stats) return;
+                if (data.type === 'status') health.simulation = data;
+                if (data.type === 'render-status') {
+                    const now = performance.now();
+                    data.rendersPerSecond = previousReport ? (data.frames-previousFrames)*1000/(now-previousReport) : undefined;
+                    previousFrames = data.frames; previousReport = now; health.render = data;
+                }
+                stats.textContent = JSON.stringify(health,null,2);
+            },
+        });
+    } catch (error) {
+        console.error('Game startup:', error);
+        message.textContent = error instanceof Error && error.message.includes('isolation') ? 'Browser isolation is required to start this game.' : 'Unable to start the game.';
+        retry.hidden = false;
+    }
+}
+retry.onclick = launch;
+addEventListener('pageshow', event => { if (event.persisted) launch(); });
+addEventListener('pagehide', () => session?.stop());
+launch();

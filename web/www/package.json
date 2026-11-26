@@ -5,8 +5,11 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
+        "prepare:worker-assets": "node scripts/prepare-worker-assets.mjs",
         "build": "tsc && vite build",
-        "preview": "vite preview"
+        "preview": "vite preview",
+        "test:runtime": "node --test src/runtime/*.test.mjs",
+        "test:worker-probe": "node --test src/worker-probe/*.test.mjs"
     },
     "dependencies": {
         "ambient_web": "file:../pkg"

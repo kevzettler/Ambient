@@ -38,6 +38,38 @@ impl Gpu {
         will_be_polled: bool,
         settings: &RenderSettings,
     ) -> anyhow::Result<Self> {
+        let size = window.map(|window| {
+            let size = window.inner_size();
+            uvec2(size.width, size.height)
+        });
+        Self::with_surface_factory(will_be_polled, settings, size, |instance| {
+            window
+                .map(|window| unsafe { instance.create_surface(window) })
+                .transpose()
+        })
+        .await
+    }
+
+    /// Initializes the browser GPU without a winit window or DOM event loop.
+    #[cfg(target_os = "unknown")]
+    pub async fn from_offscreen_canvas(canvas: web_sys::OffscreenCanvas) -> anyhow::Result<Self> {
+        let size = uvec2(canvas.width(), canvas.height());
+        Self::with_surface_factory(false, &RenderSettings::default(), Some(size), |instance| {
+            instance
+                .create_surface_from_offscreen_canvas(canvas)
+                .map(Some)
+        })
+        .await
+    }
+
+    async fn with_surface_factory(
+        will_be_polled: bool,
+        settings: &RenderSettings,
+        size: Option<UVec2>,
+        create_surface: impl FnOnce(
+            &wgpu::Instance,
+        ) -> Result<Option<wgpu::Surface>, wgpu::CreateSurfaceError>,
+    ) -> anyhow::Result<Self> {
         let _span = tracing::info_span!("create_gpu").entered();
         // From: https://github.com/KhronosGroup/Vulkan-Loader/issues/552
         #[cfg(not(target_os = "unknown"))]
@@ -72,10 +104,7 @@ impl Gpu {
             // },
         });
 
-        let surface = window
-            .map(|window| unsafe { instance.create_surface(window) })
-            .transpose()
-            .context("Failed to create surface")?;
+        let surface = create_surface(&instance).context("Failed to create surface")?;
 
         #[cfg(not(target_os = "unknown"))]
         {
@@ -167,14 +196,12 @@ impl Gpu {
 
         tracing::debug!("Swapchain present mode: {swapchain_mode:?}");
 
-        if let (Some(window), Some(surface), Some(mode), Some(format)) =
-            (window, &surface, swapchain_mode, swapchain_format)
+        if let (Some(size), Some(surface), Some(mode), Some(format)) =
+            (size, &surface, swapchain_mode, swapchain_format)
         {
-            let size = window.inner_size();
-            surface.configure(
-                &device,
-                &Self::create_sc_desc(format, mode, uvec2(size.width, size.height)),
-            );
+            if size.x > 0 && size.y > 0 {
+                surface.configure(&device, &Self::create_sc_desc(format, mode, size));
+            }
         }
 
         Ok(Self {

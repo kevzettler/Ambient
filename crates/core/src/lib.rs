@@ -25,6 +25,7 @@ pub mod player;
 pub mod timing;
 pub mod transform;
 pub mod window;
+pub mod visibility;
 
 pub use ambient_ecs::generated::{
     app::components::{

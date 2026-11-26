@@ -18,6 +18,21 @@ use wasm_bindgen::prelude::*;
 
 mod app;
 mod wasm;
+mod worker_capture_selection;
+mod worker_game;
+mod worker_layout;
+mod worker_mirror;
+mod worker_probe;
+mod worker_scene;
+mod runtime_fixture;
+mod legacy_fixture;
+mod runtime_stats;
+mod worker_runtime;
+mod worker_runtime_game;
+mod worker_simulation;
+mod game_presentation;
+mod game_renderer;
+mod game_ui;
 
 static APP_CONTROL: OnceLock<flume::Sender<WindowCtl>> = OnceLock::new();
 
@@ -39,6 +54,9 @@ pub struct Settings {
     user_id: Option<String>,
     #[serde(default)]
     debugger: bool,
+    /// Experimental observation only; the normal client still renders and simulates.
+    #[serde(default)]
+    worker_mirror: bool,
     /// Optional SHA-256 digest of the WebTransport server's leaf certificate.
     #[serde(default)]
     server_certificate_hash: Option<Vec<u8>>,
@@ -138,6 +156,8 @@ async fn run(
         .build()
         .await
         .context("Failed to build app")?;
+
+    runtime_stats::attach(&mut app);
 
     let world = &mut app.world;
 

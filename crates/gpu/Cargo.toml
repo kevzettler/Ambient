@@ -44,3 +44,6 @@ hotload-includes = ['ambient_native_std/hotload-includes']
 [target.'cfg(target_os = "unknown")'.dev-dependencies]
 # TODO: use provided webgpu api when released
 wgpu = { version = "0.15", features = ["webgl"] }
+
+[target.'cfg(target_os = "unknown")'.dependencies]
+web-sys = { workspace = true, features = ["OffscreenCanvas"] }

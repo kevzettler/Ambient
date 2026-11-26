@@ -473,6 +473,7 @@ dependencies = [
  "thiserror",
  "tokio",
  "tracing",
+ "web-sys",
  "wgpu",
  "winit",
 ]
@@ -1185,7 +1186,11 @@ dependencies = [
  "ambient_ecs_editor",
  "ambient_element",
  "ambient_git_rev_init",
+ "ambient_gpu",
+ "ambient_gpu_ecs",
+ "ambient_input",
  "ambient_layout",
+ "ambient_model",
  "ambient_native_std",
  "ambient_network",
  "ambient_package_semantic_native",
@@ -1208,6 +1213,7 @@ dependencies = [
  "getrandom 0.2.10",
  "glam",
  "js-sys",
+ "parking_lot",
  "serde",
  "serde-wasm-bindgen 0.6.0",
  "time",
@@ -1218,6 +1224,8 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+ "wgpu",
+ "winit",
 ]
 
 [[package]]

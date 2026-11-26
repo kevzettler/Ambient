@@ -2618,6 +2618,20 @@ mod raw {
                 pub fn no_sync() -> Component<()> {
                     *NO_SYNC
                 }
+                static PREDICTION_STATUS: Lazy<Component<Vec4>> = Lazy::new(|| {
+                    __internal_get_component("ambient_core::network::prediction_status")
+                });
+                #[doc = "**Prediction status**: Local simulation diagnostics: active flag, pending command count, snapshot age seconds, and carried simulation seconds.\n\n*Attributes*: Debuggable, Resource"]
+                pub fn prediction_status() -> Component<Vec4> {
+                    *PREDICTION_STATUS
+                }
+                static PREDICTION_EPOCH: Lazy<Component<u32>> = Lazy::new(|| {
+                    __internal_get_component("ambient_core::network::prediction_epoch")
+                });
+                #[doc = "**Prediction epoch**: Local predicted movement epoch, for diagnosing resynchronization.\n\n*Attributes*: Debuggable, Resource"]
+                pub fn prediction_epoch() -> Component<u32> {
+                    *PREDICTION_EPOCH
+                }
             }
         }
         pub mod package {
@@ -4279,6 +4293,12 @@ mod raw {
                 pub fn world_bounding_sphere_radius() -> Component<f32> {
                     *WORLD_BOUNDING_SPHERE_RADIUS
                 }
+                static VISIBLE: Lazy<Component<bool>> =
+                    Lazy::new(|| __internal_get_component("ambient_core::rendering::visible"));
+                #[doc = "**Visible**: Declarative presentation visibility. Absent means visible. False hides this entity and all descendants without unloading assets or changing gameplay/physics. This state is independent of renderer-owned scene membership.\n\n*Attributes*: Debuggable, Networked, Store"]
+                pub fn visible() -> Component<bool> {
+                    *VISIBLE
+                }
             }
         }
         pub mod text {
@@ -4523,6 +4543,13 @@ mod raw {
                 #[doc = "**Translation**: The translation/position of this entity.\n\n*Attributes*: Debuggable, Networked, Store"]
                 pub fn translation() -> Component<Vec3> {
                     *TRANSLATION
+                }
+                static PRESENTATION_POSE: Lazy<Component<Mat4>> = Lazy::new(|| {
+                    __internal_get_component("ambient_core::transform::presentation_pose")
+                });
+                #[doc = "**Presentation pose**: Client-only root transform used by prediction/interpolation. Does not replace authoritative translation or rotation. Remove and dirty the authoritative pose to restore it immediately.\n\n*Attributes*: Debuggable"]
+                pub fn presentation_pose() -> Component<Mat4> {
+                    *PRESENTATION_POSE
                 }
             }
             #[doc = r" Auto-generated concept definitions. Concepts are collections of components that describe some form of gameplay concept."]

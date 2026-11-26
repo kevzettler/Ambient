@@ -5,6 +5,18 @@ use std::{
 
 use ordered_float::NotNan;
 
+// Cache the global object, retaining the receiver required by Performance.now().
+// Both Window and DedicatedWorkerGlobalScope expose `performance`.
+#[cfg(not(test))]
+thread_local! {
+    static PERFORMANCE: web_sys::Performance = {
+        use wasm_bindgen::JsCast;
+        js_sys::Reflect::get(&js_sys::global(), &wasm_bindgen::JsValue::from_str("performance"))
+            .expect("Global performance clock unavailable")
+            .unchecked_into()
+    };
+}
+
 /// A measurement of a monotonically nondecreasing clock. Opaque and useful only with [Duration].
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Instant(
@@ -51,8 +63,7 @@ impl Sub<Duration> for Instant {
 impl Instant {
     #[cfg(not(test))]
     pub fn now() -> Self {
-        let perf = web_sys::window().unwrap().performance().unwrap();
-        Self(NotNan::new(perf.now()).unwrap())
+        PERFORMANCE.with(|performance| Self(NotNan::new(performance.now()).unwrap()))
     }
 
     #[cfg(test)]

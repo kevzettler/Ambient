@@ -1,0 +1,30 @@
+<main><h1>Ambient worker rendering probe</h1>
+<p>Rust/wgpu renders at display cadence. A separate Ambient ECS world publishes state at 30 Hz through a triple buffer. Entity creation and destruction use an acknowledged message channel. Motion holds when interpolation history runs out during a stall; rendering should continue. The orange marker animates in the renderer independently (a corner triangle in raw mode, a small cube in scene mode).</p>
+<p><a style="color:#8edaff" href="/worker-probe.html?renderer=raw">Raw wgpu baseline</a> · <a style="color:#8edaff" href="/worker-probe.html?renderer=scene">Ambient ECS scene renderer</a></p>
+<p id="source-info"></p>
+<canvas id="scene"></canvas>
+<p id="source-work-info"></p><p id="ui-cpu-info"></p><p id="pose-replay-info"></p>
+<button id="stall" disabled>Stall producer for 2 seconds</button><button id="source-stall" disabled>Stall source main for 1 second</button><button id="reset">Reset measurements</button>
+<button data-producer-command="add-cube" disabled>Add cube</button><button data-producer-command="add-model" disabled>Add fighter model</button><button data-producer-command="load-remove-model" disabled>Load then remove model</button><button data-producer-command="remove-last" disabled>Remove last</button>
+<button data-producer-command="despawn" disabled>Despawn slot 0</button><button data-producer-command="spawn" disabled>Spawn slot 0</button><button data-producer-command="cycle" disabled>Respawn slot 0 ×20</button>
+<label id="fixture-population">Fixture roots <select id="fixture-root-count"><option value="3">3</option><option value="16" selected>16</option><option value="64">64</option><option value="128">128</option><option value="256">256</option></select></label>
+<button data-producer-command="populate" disabled>Set fixture roots</button>
+<label><input id="pose-replay" type="checkbox"> Pin diagnostic poses</label>
+<label><input id="source-rendering" type="checkbox" checked disabled> Draw source 3D (A/B)</label>
+<label><input id="interpolate" type="checkbox" checked> Interpolate (100 ms delay)</label>
+<label><input id="subject-visible" type="checkbox" checked> Show snapshot entities</label>
+<section id="allocation-comparison">
+<p id="comparison-description">Allocation comparison (local fixture only): each sample lasts up to 15 seconds. Pressure creates 8,192 objects plus payload arrays every 16 ms in the selected worker, with bounded retention. The short-lived preset retains four batches; the longer-lived preset retains 64 (up to 524,288 objects plus payload arrays). The render-worker sample is a positive control. A five-second recovery interval is required between samples; this does not force GC or simulate networked players.</p>
+<label>Retention <select id="pressure-retention"><option value="4">Short-lived (4 batches)</option><option value="64">Longer-lived (64 batches)</option></select></label>
+<div id="comparison-actions"><button data-comparison="baseline" disabled>Sample baseline (15s)</button>
+<button data-comparison="producer" disabled>Sample producer allocations (15s)</button>
+<button data-comparison="render" disabled>Sample render allocations (15s)</button>
+<button id="comparison-suite" disabled>Run six-sample comparison</button>
+<button id="export-comparison" disabled>Export measurements (JSON)</button>
+<button id="cancel-comparison" disabled>Cancel sample</button></div>
+<p id="source-diagnostic"></p><p id="comparison-status">Wait for a ready scene.</p><pre id="comparison-results"></pre>
+</section>
+<p id="gpu-timing-status"></p>
+<pre id="status" role="status">Starting workers…</pre>
+<p>Frame intervals measure render-worker callbacks, not GPU completion or actual display presentation. Measurements exclude hidden-tab periods. Choose the raw GPU baseline or the Ambient ECS scene renderer. Fixture mode has no server. Replicated mirror observes the normal client; it does not replace that client yet. Raw mode displays slot 0 only. Prepare model assets with npm run prepare:worker-assets.</p>
+</main>

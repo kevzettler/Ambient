@@ -9,7 +9,7 @@ use ambient_core::{
     ui_scene,
     window::window_physical_size,
 };
-use ambient_ecs::{components, query, Entity, FrameEvent, System, SystemGroup, World};
+use ambient_ecs::{components, query, Entity, FrameEvent, Resource, System, SystemGroup, World};
 use ambient_gizmos::render::GizmoRenderer;
 use ambient_gpu::gpu::{Gpu, GpuKey};
 use ambient_gpu_ecs::GpuWorldSyncEvent;
@@ -26,8 +26,37 @@ use glam::{vec2, Mat4, Vec2, Vec3, Vec3Swizzles};
 use ambient_core::player::{is_player, user_id};
 use tracing::debug_span;
 
+// Local browser-only counter; counts completed game command submissions, including frame-drop skips.
+#[cfg(target_os = "unknown")]
+thread_local! {
+    static RUNTIME_RENDER_COUNT: std::cell::Cell<Option<u64>> = const { std::cell::Cell::new(None) };
+}
+#[cfg(target_os = "unknown")]
+pub fn enable_runtime_render_counter() {
+    RUNTIME_RENDER_COUNT.with(|count| count.set(Some(0)));
+}
+#[cfg(target_os = "unknown")]
+pub fn runtime_render_count() -> u64 {
+    RUNTIME_RENDER_COUNT.with(|count| count.get().unwrap_or(0))
+}
+
 components!("rendering", {
     game_screen_render_target: Arc<RenderTarget>,
+    /// Optional presentation control; absent means normal rendering. Never network replicated.
+    @[Resource]
+    world_rendering_enabled: bool,
+    /// Counts source 3D draws only when the experimental presentation control is installed.
+    @[Resource]
+    world_render_frame_count: u64,
+    /// Local mirror diagnostic only: 0 normal, 1 skip game UI, 2 skip game GPU work.
+    @[Resource]
+    mirror_source_work_mode: u32,
+    @[Resource]
+    mirror_gpu_sync_frame_count: u64,
+    @[Resource]
+    mirror_ui_frame_count: u64,
+    @[Resource]
+    mirror_ui_cpu_profile: crate::ui_cpu_profile::UiCpuProfile,
 });
 
 #[derive(Debug)]
@@ -41,6 +70,9 @@ pub struct ClientGameState {
     pub ui_renderer: Renderer,
     pub(crate) assets: AssetCache,
     user_id: String,
+    world_rendering_suspended: bool,
+    gpu_sync_suspended: bool,
+    ui_rendering_suspended: bool,
 }
 
 struct TempSystem(Box<dyn FnMut(&mut World) -> bool + Sync + Send>);
@@ -105,6 +137,9 @@ impl ClientGameState {
             ui_renderer,
             assets,
             user_id: player_id,
+            world_rendering_suspended: false,
+            gpu_sync_suspended: false,
+            ui_rendering_suspended: false,
         }
     }
     #[profiling::function]
@@ -119,8 +154,62 @@ impl ClientGameState {
         self.temporary_systems
             .retain_mut(|system| !(system.0)(&mut self.world));
 
+        let draw_world = self
+            .world
+            .resource_opt(world_rendering_enabled())
+            .copied()
+            .unwrap_or(true);
+        // Diagnostic suppression cannot affect a normal client or an enabled source view.
+        let work_mode = if draw_world {
+            0
+        } else {
+            self.world
+                .resource_opt(mirror_source_work_mode())
+                .copied()
+                .unwrap_or(0)
+                .min(2)
+        };
+        if work_mode == 2 {
+            self.gpu_sync_suspended = true;
+            self.ui_rendering_suspended = true;
+            self.world_rendering_suspended = true;
+            return;
+        }
+        if self.gpu_sync_suspended {
+            // Fresh change detection uploads the current world after its layout update;
+            // event/query cursors from before a long pause must not be reused.
+            self.gpu_world_sync_systems = gpu_world_sync_systems(GpuKey.get(&self.assets));
+            self.gpu_sync_suspended = false;
+        }
         self.gpu_world_sync_systems
             .run(&mut self.world, &GpuWorldSyncEvent);
+        if self.world.resource_opt(mirror_source_work_mode()).is_some() {
+            let count = self
+                .world
+                .resource_opt(mirror_gpu_sync_frame_count())
+                .copied()
+                .unwrap_or(0);
+            if self
+                .world
+                .has_component(self.world.resource_entity(), mirror_gpu_sync_frame_count())
+            {
+                self.world
+                    .set(
+                        self.world.resource_entity(),
+                        mirror_gpu_sync_frame_count(),
+                        count.wrapping_add(1),
+                    )
+                    .unwrap();
+            } else {
+                self.world
+                    .add_resource(mirror_gpu_sync_frame_count(), count.wrapping_add(1));
+            }
+        }
+        if work_mode == 1 {
+            self.ui_rendering_suspended = true;
+            self.world_rendering_suspended = true;
+            return;
+        }
         let mut encoder = gpu
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
@@ -128,31 +217,117 @@ impl ClientGameState {
             });
         let mut post_submit = Vec::new();
         let timings_reporter = self.world.resource(reporter()).reporter();
-
         tracing::trace!("Drawing world");
         timings_reporter.report_event(TimingEventType::DrawingWorld);
-        self.renderer.render(
-            gpu,
-            &mut self.world,
-            &mut encoder,
-            &mut post_submit,
-            RendererTarget::Target(target),
-            Some(Color::rgba(0., 0., 0., 1.)),
-        );
+        if draw_world {
+            if self.world_rendering_suspended {
+                // Renderer queries retain event cursors. After a long pause those events
+                // are gone; rebuild from the current world instead of replaying them.
+                let mut renderer = Renderer::new(gpu, &self.assets, self.renderer.config.clone());
+                renderer.shader_debug_params = self.renderer.shader_debug_params;
+                renderer.post_forward = self.renderer.post_forward.take();
+                renderer.post_transparent = self.renderer.post_transparent.take();
+                self.renderer = renderer;
+            }
+            if self.world.resource_opt(world_rendering_enabled()).is_some() {
+                let count = self
+                    .world
+                    .resource_opt(world_render_frame_count())
+                    .copied()
+                    .unwrap_or(0);
+                if self
+                    .world
+                    .has_component(self.world.resource_entity(), world_render_frame_count())
+                {
+                    self.world
+                        .set(
+                            self.world.resource_entity(),
+                            world_render_frame_count(),
+                            count.wrapping_add(1),
+                        )
+                        .unwrap();
+                } else {
+                    self.world
+                        .add_resource(world_render_frame_count(), count.wrapping_add(1));
+                }
+            }
+            self.renderer.render(
+                gpu,
+                &mut self.world,
+                &mut encoder,
+                &mut post_submit,
+                RendererTarget::Target(target),
+                Some(Color::rgba(0., 0., 0., 1.)),
+            );
+        }
+        self.world_rendering_suspended = !draw_world;
 
         tracing::trace!("Drawing ui");
         timings_reporter.report_event(TimingEventType::DrawingUI);
+        if self.ui_rendering_suspended {
+            let mut renderer = Renderer::new(gpu, &self.assets, self.ui_renderer.config.clone());
+            renderer.shader_debug_params = self.ui_renderer.shader_debug_params;
+            renderer.post_forward = self.ui_renderer.post_forward.take();
+            renderer.post_transparent = self.ui_renderer.post_transparent.take();
+            self.ui_renderer = renderer;
+            self.ui_rendering_suspended = false;
+        }
+        if self.world.resource_opt(mirror_source_work_mode()).is_some() {
+            let count = self
+                .world
+                .resource_opt(mirror_ui_frame_count())
+                .copied()
+                .unwrap_or(0);
+            if self
+                .world
+                .has_component(self.world.resource_entity(), mirror_ui_frame_count())
+            {
+                self.world
+                    .set(
+                        self.world.resource_entity(),
+                        mirror_ui_frame_count(),
+                        count.wrapping_add(1),
+                    )
+                    .unwrap();
+            } else {
+                self.world
+                    .add_resource(mirror_ui_frame_count(), count.wrapping_add(1));
+            }
+        }
+        let profile_ui = self.world.resource_opt(mirror_source_work_mode()).is_some();
+        self.ui_renderer.cpu_profile_enabled = profile_ui;
+        let ui_started = profile_ui.then(ambient_sys::time::Instant::now);
         self.ui_renderer.render(
             gpu,
             &mut self.world,
             &mut encoder,
             &mut post_submit,
             RendererTarget::Target(target),
-            None,
+            if draw_world {
+                None
+            } else {
+                Some(Color::rgba(0., 0., 0., 1.))
+            },
         );
 
+        if let Some(started) = ui_started {
+            if self.world.resource_opt(mirror_ui_cpu_profile()).is_none() {
+                self.world.add_resource(
+                    mirror_ui_cpu_profile(),
+                    crate::ui_cpu_profile::UiCpuProfile::default(),
+                );
+            }
+            self.world.resource_mut(mirror_ui_cpu_profile()).record(
+                self.ui_renderer.cpu_profile,
+                started.elapsed().as_secs_f64() * 1000.,
+            );
+        }
         timings_reporter.report_event(TimingEventType::SubmittingGPUCommands);
         gpu.queue.submit(Some(encoder.finish()));
+        #[cfg(target_os = "unknown")]
+        RUNTIME_RENDER_COUNT.with(|count| {
+            if let Some(value) = count.get() { count.set(Some(value.wrapping_add(1))); }
+        });
         for action in post_submit {
             action();
         }

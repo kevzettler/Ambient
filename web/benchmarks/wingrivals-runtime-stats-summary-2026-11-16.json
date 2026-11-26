@@ -1,0 +1,62 @@
+{
+  "measurement": "actual outer App present() calls; not compositor/display FPS",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
+  "samples": [
+    {
+      "graphVisible": true,
+      "seconds": 15.002350000023842,
+      "dimensions": {
+        "width": 2000,
+        "height": 878
+      },
+      "gameRenderSubmissions": 622,
+      "gameRendersPerSecond": 41.4601712397732,
+      "presentCallsPerSecond": 47.192606491574644,
+      "gameP99Ms": 83.00500005483627,
+      "gameMaxMs": 113.80000001192093,
+      "gameOver33_333Ms": 91
+    },
+    {
+      "graphVisible": false,
+      "seconds": 15.001560000002383,
+      "dimensions": {
+        "width": 2000,
+        "height": 878
+      },
+      "gameRenderSubmissions": 686,
+      "gameRendersPerSecond": 45.72857756125969,
+      "presentCallsPerSecond": 46.12853596558558,
+      "gameP99Ms": 42.78999996185303,
+      "gameMaxMs": 62.79000002145767,
+      "gameOver33_333Ms": 40
+    },
+    {
+      "graphVisible": true,
+      "seconds": 15.002024999976157,
+      "dimensions": {
+        "width": 2000,
+        "height": 878
+      },
+      "gameRenderSubmissions": 665,
+      "gameRendersPerSecond": 44.32734914126972,
+      "presentCallsPerSecond": 44.860610484322585,
+      "gameP99Ms": 42.519999980926514,
+      "gameMaxMs": 65.0799999833107,
+      "gameOver33_333Ms": 41
+    },
+    {
+      "graphVisible": false,
+      "seconds": 15.004290000021458,
+      "dimensions": {
+        "width": 2000,
+        "height": 878
+      },
+      "gameRenderSubmissions": 670,
+      "gameRendersPerSecond": 44.65389565244619,
+      "presentCallsPerSecond": 45.187076496057486,
+      "gameP99Ms": 40.50999999046326,
+      "gameMaxMs": 76.68500000238419,
+      "gameOver33_333Ms": 52
+    }
+  ]
+}

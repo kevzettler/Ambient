@@ -108,3 +108,9 @@ local_to_world = { suggested = "Identity" }
 translation = { suggested = [0.0, 0.0, 0.0] }
 rotation = { suggested = [0.0, 0.0, 0.0, 1.0] }
 scale = { suggested = [1.0, 1.0, 1.0] }
+
+[components.presentation_pose]
+type = "Mat4"
+name = "Presentation pose"
+description = "Client-only root transform used by prediction/interpolation. Does not replace authoritative translation or rotation. Remove and dirty the authoritative pose to restore it immediately."
+attributes = ["Debuggable"]

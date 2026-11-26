@@ -1,0 +1,71 @@
+{
+  "report_date": "2026-10-29",
+  "profiled": false,
+  "samples_per_condition": 1,
+  "retained_batches": 64,
+  "scene": "15 cubes and one fighter; 16 roots, 19 entities",
+  "gc_trace_artifact": null,
+  "limitations": [
+    "Callback intervals are not GPU completion or presentation timings.",
+    "Render pressure positive control also stayed smooth; no demonstrated GC isolation benefit.",
+    "No legacy Ambient, Manifold or multiplayer comparison.",
+    "DevTools recording export failed; GC counts and pause attribution unverified."
+  ],
+  "samples": [
+    {
+      "condition": "baseline",
+      "roots_world": "16/19",
+      "lifecycle_revision": 16,
+      "context": "1000x433 px; interpolation on; retention 64 batches",
+      "seconds": 15.01,
+      "frames": 900,
+      "surface_skips": 0,
+      "p95_ms": 17.65,
+      "p99_ms": 17.68,
+      "max_ms": 17.71,
+      "late_callbacks": 0,
+      "objects": 0,
+      "bursts": 0,
+      "pressure_seconds": 0.0,
+      "peak_retained_objects": 0,
+      "max_burst_ms": 0.0
+    },
+    {
+      "condition": "producer",
+      "roots_world": "16/19",
+      "lifecycle_revision": 16,
+      "context": "1000x433 px; interpolation on; retention 64 batches",
+      "seconds": 15.0,
+      "frames": 899,
+      "surface_skips": 0,
+      "p95_ms": 17.66,
+      "p99_ms": 17.69,
+      "max_ms": 17.73,
+      "late_callbacks": 0,
+      "objects": 7675904,
+      "bursts": 937,
+      "pressure_seconds": 15.01,
+      "peak_retained_objects": 524288,
+      "max_burst_ms": 1.92
+    },
+    {
+      "condition": "render",
+      "roots_world": "16/19",
+      "lifecycle_revision": 16,
+      "context": "1000x433 px; interpolation on; retention 64 batches",
+      "seconds": 15.0,
+      "frames": 899,
+      "surface_skips": 0,
+      "p95_ms": 17.67,
+      "p99_ms": 17.68,
+      "max_ms": 17.78,
+      "late_callbacks": 0,
+      "objects": 7675904,
+      "bursts": 937,
+      "pressure_seconds": 15.01,
+      "peak_retained_objects": 524288,
+      "max_burst_ms": 0.65
+    }
+  ],
+  "raw_table": "target | roots/world | lifecycle | canvas/settings | seconds | frames | skips | p95 ms | p99 ms | max ms | late | objects | bursts | pressure seconds | retained peak objects | max burst ms\nbaseline | 16/19 | 16 | 1000x433 px; interpolation on; retention 64 batches | 15.01 | 900 | 0 | 17.65 | 17.68 | 17.71 | 0 | 0 | 0 | 0.00 | 0 | 0.00\nproducer | 16/19 | 16 | 1000x433 px; interpolation on; retention 64 batches | 15.00 | 899 | 0 | 17.66 | 17.69 | 17.73 | 0 | 7675904 | 937 | 15.01 | 524288 | 1.92\nrender | 16/19 | 16 | 1000x433 px; interpolation on; retention 64 batches | 15.00 | 899 | 0 | 17.67 | 17.68 | 17.78 | 0 | 7675904 | 937 | 15.01 | 524288 | 0.65"
+}

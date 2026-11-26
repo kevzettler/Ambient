@@ -39,6 +39,7 @@ use ambient_sys::{task::RuntimeHandle, time::Instant};
 
 use glam::{uvec2, vec2, IVec2, UVec2, Vec2};
 use parking_lot::Mutex;
+pub use renderers::benchmark_presented_frames;
 use renderers::{main_renderer, ui_renderer, MainRenderer, UiRenderer};
 use winit::{
     dpi::PhysicalPosition,
@@ -131,6 +132,54 @@ pub fn world_instance_systems(full: bool) -> SystemGroup {
     )
 }
 
+/// CPU resources for the independent simulation actor. Asset caches are actor-local;
+/// no GpuKey, device, gpu_world or render target is created by this constructor.
+pub fn simulation_resources(
+    assets: AssetCache,
+    size: UVec2,
+    ctl_tx: flume::Sender<WindowCtl>,
+) -> Entity {
+    let runtime = RuntimeKey.get(&assets);
+    Entity::new()
+        .with(name(), "Simulation resources".to_string())
+        .with(self::runtime(), runtime)
+        .with(self::asset_cache(), assets)
+        .with(world_events(), Default::default())
+        .with(frame_index(), 0_usize)
+        .with(cursor_position(), Vec2::ZERO)
+        .with_merge(ambient_core::time_resources_start(Duration::ZERO))
+        .with_merge(ambient_input::resources())
+        .with_merge(ambient_input::picking::resources())
+        .with_merge(ambient_core::async_ecs::async_ecs_resources())
+        .with(window_physical_size(), size)
+        .with(window_logical_size(), size)
+        .with(window_scale_factor(), 1.)
+        .with(ambient_core::window::window_ctl(), ctl_tx)
+        .with(focus(), Default::default())
+        .with(timing::reporter(), Default::default())
+        .with(ambient_timings::samples(), Default::default())
+}
+
+/// CPU world maintenance. Models, animation evaluation, UI layout, skinning,
+/// procedurals and GPU synchronization belong to the presentation actor.
+pub fn simulation_world_systems() -> SystemGroup {
+    SystemGroup::new("simulation_world", vec![
+        Box::new(ambient_timings::on_started_timing_system()),
+        Box::new(ClientTimeResourcesSystem::new()),
+        Box::new(async_ecs_systems()),
+        remove_at_time_system(),
+        refcount_system(),
+        Box::new(ambient_core::hierarchy::systems()),
+        Box::new(WorldEventsSystem),
+        Box::new(ambient_focus::systems()),
+        Box::new(ambient_system()),
+        Box::new(TransformSystem::new()),
+        Box::new(camera_systems()),
+        Box::<ambient_timings::ProcessTimingEventsSystem>::default(),
+        Box::new(ambient_timings::on_finished_timing_system()),
+    ])
+}
+
 pub struct AppResources {
     pub assets: AssetCache,
     pub gpu: Arc<Gpu>,
@@ -143,6 +192,22 @@ pub struct AppResources {
 }
 
 impl AppResources {
+    /// Resources for a renderer-owned world without a DOM window or input event loop.
+    /// Resize messages update physical/logical size; pixel scaling is handled by the host.
+    pub fn for_offscreen(assets: AssetCache, gpu: Arc<Gpu>, size: UVec2) -> Self {
+        let (ctl_tx, _ctl_rx) = flume::unbounded();
+        Self {
+            assets,
+            gpu,
+            runtime: RuntimeHandle::current(),
+            ctl_tx,
+            window_physical_size: size,
+            window_logical_size: size,
+            window_scale_factor: 1.0,
+            timings_reporter: Default::default(),
+        }
+    }
+
     pub fn from_world(world: &World) -> Self {
         Self {
             assets: world.resource(self::asset_cache()).clone(),

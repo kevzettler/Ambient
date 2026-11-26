@@ -1,0 +1,647 @@
+{
+  "samples": [
+    {
+      "file": "wingrivals-gameplay-2026-11-16.json.gz",
+      "url": "http://127.0.0.1:5173/?userId=wing-profile",
+      "rendererPid": 17639,
+      "windowStartTraceUs": 271817243643,
+      "windowEndTraceUs": 271850540728,
+      "windowSeconds": 33.297085,
+      "measurement": "Chrome renderer callback/compositor/presentation trace; not external displayed FPS",
+      "BeginFrame": {
+        "events": 2000,
+        "ratePerSecond": 60.05984532441616,
+        "intervals": {
+          "count": 1999,
+          "sumMs": 33283.469,
+          "p50Ms": 16.666,
+          "p99Ms": 17.645,
+          "maxMs": 17.687
+        },
+        "over33_333Ms": 0
+      },
+      "FireAnimationFrame": {
+        "events": 528,
+        "ratePerSecond": 15.863755923321769,
+        "intervals": {
+          "count": 527,
+          "sumMs": 33220.38,
+          "p50Ms": 66.511,
+          "p99Ms": 108.074,
+          "maxMs": 200.831
+        },
+        "over33_333Ms": 470,
+        "callbackDuration": {
+          "count": 528,
+          "sumMs": 4965.143,
+          "p50Ms": 10.686,
+          "p99Ms": 16.134,
+          "maxMs": 57.693
+        }
+      },
+      "DrawFrame": {
+        "events": 528,
+        "ratePerSecond": 15.863726316465023,
+        "intervals": {
+          "count": 527,
+          "sumMs": 33220.442,
+          "p50Ms": 66.547,
+          "p99Ms": 108.118,
+          "maxMs": 203.304
+        },
+        "over33_333Ms": 469
+      },
+      "AnimationFrame::Presentation": {
+        "events": 530,
+        "ratePerSecond": 15.89377788640696,
+        "intervals": {
+          "count": 529,
+          "sumMs": 33283.465,
+          "p50Ms": 66.667,
+          "p99Ms": 116.665,
+          "maxMs": 199.998
+        },
+        "over33_333Ms": 483
+      },
+      "gc": {
+        "MinorGC": {
+          "count": 8,
+          "sumMs": 34.678,
+          "p50Ms": 4.478,
+          "p99Ms": 7.458,
+          "maxMs": 7.458
+        },
+        "MajorGC": {
+          "count": 4,
+          "sumMs": 18.622,
+          "p50Ms": 6.015,
+          "p99Ms": 7.404,
+          "maxMs": 7.404
+        }
+      },
+      "compositorReporterStates": {
+        "STATE_DROPPED": 1472,
+        "STATE_PRESENTED_ALL": 528,
+        "STATE_PRESENTED_PARTIAL": 528
+      },
+      "wholeCaptureCpuSamples": {
+        "negativeSampleDeltaCount": 1366,
+        "samples": 269894,
+        "idleSamples": 218047,
+        "topSelfSampleCounts": [
+          [
+            "(idle)",
+            218047
+          ],
+          [
+            "(program)",
+            6728
+          ],
+          [
+            "requestAnimationFrame",
+            1567
+          ],
+          [
+            "ambient_ecs::archetype::Archetype::next_frame::h3f75fd6b522126d4",
+            1473
+          ],
+          [
+            "wasm-to-js",
+            1258
+          ],
+          [
+            "setTimeout",
+            1234
+          ],
+          [
+            "clearTimeout",
+            1102
+          ],
+          [
+            "",
+            1030
+          ],
+          [
+            "decode",
+            956
+          ],
+          [
+            "ambient_ecs::World::add_components::hd4e11755b5bb0250",
+            926
+          ],
+          [
+            "ambient_ecs::query::Query::iter::h3f4ef8bdf0395d5d",
+            686
+          ],
+          [
+            "writeBuffer",
+            548
+          ],
+          [
+            "dlmalloc::dlmalloc::Dlmalloc<A>::malloc::h90ff8eedc9c6744d",
+            490
+          ],
+          [
+            "__wbindgen_object_drop_ref",
+            476
+          ],
+          [
+            "_ZN69_$LT$core..hash..sip..Sip13Rounds$u20$as$u20$core..hash..sip..Sip$GT$8d_rounds17h04a7bea39f19ec7cE",
+            459
+          ]
+        ],
+        "topInclusiveSampleCounts": [
+          [
+            "(root)",
+            269894
+          ],
+          [
+            "(idle)",
+            218047
+          ],
+          [
+            "real",
+            43829
+          ],
+          [
+            "js-to-wasm:ii:",
+            36582
+          ],
+          [
+            "__wbg_adapter_194",
+            36564
+          ],
+          [
+            "<dyn core::ops::function::FnMut<()>+Output = R as wasm_bindgen::closure::WasmClosure>::describe::invoke::h8b21135d2a84f8cb",
+            36553
+          ],
+          [
+            "winit::platform_impl::platform::backend::timeout::AnimationFrameRequest::new::{{closure}}::he84a69799b01fd8d",
+            36546
+          ],
+          [
+            "winit::platform_impl::platform::event_loop::runner::Shared<T>::run_until_cleared::h7ad189368831ccba",
+            36545
+          ],
+          [
+            "winit::platform_impl::platform::event_loop::runner::Shared<T>::handle_event::h93cb2ed2a8b47c69",
+            34811
+          ],
+          [
+            "winit::platform_impl::platform::event_loop::EventLoop<T>::spawn::{{closure}}::h73bc97c3287e55d8",
+            34797
+          ],
+          [
+            "ambient_app::App::handle_static_event::h0714f227d0770265",
+            34776
+          ],
+          [
+            "<ambient_ecs::query::SystemGroup<E> as ambient_ecs::query::System<E>>::run::h027e366ed4167545",
+            30363
+          ],
+          [
+            "<ambient_ecs::query::SystemGroup<E> as ambient_ecs::query::System<E>>::run::h19ea4c44cc3fba73",
+            29873
+          ],
+          [
+            "wasm-to-js",
+            29607
+          ],
+          [
+            "<ambient_ecs::query::FnSystem<E> as ambient_ecs::query::System<E>>::run::hf33ddc37df888b30",
+            28816
+          ],
+          [
+            "ambient_ecs::query::TypedReadQuery<R>::to_system_with_name::{{closure}}::h54240f42ce2ab371",
+            28806
+          ],
+          [
+            "ambient_element::tree::ElementTree::update::h7e6d3d6af63d815c",
+            28783
+          ],
+          [
+            "ambient_network::web::client::run_game_logic::{{closure}}::h0ebb657efe6ca178",
+            27866
+          ],
+          [
+            "ambient_network::client_game_state::ClientGameState::on_frame::h7e1b39d7720f0003",
+            27852
+          ],
+          [
+            "<ambient_ecs::query::SystemGroup<E> as ambient_ecs::query::System<E>>::run::h9a16da8407e8a290",
+            22813
+          ],
+          [
+            "",
+            21627
+          ],
+          [
+            "<ambient_timings::SystemWrapper<S> as ambient_ecs::query::System<E>>::run::hdcee8e81c9387b63",
+            18240
+          ],
+          [
+            "<ambient_ecs::query::SystemGroup<E> as ambient_ecs::query::System<E>>::run::hd45d8faa8430b5ae",
+            18212
+          ],
+          [
+            "<ambient_ecs::query::FnSystem<E> as ambient_ecs::query::System<E>>::run::hb7900f014d793021",
+            18192
+          ],
+          [
+            "ambient_wasm::shared::message::run::hcee06d8639132803",
+            18131
+          ],
+          [
+            "ambient_wasm::shared::run::hce7a2a0529120a3d",
+            18083
+          ],
+          [
+            "<ambient_wasm::shared::module::InstanceState<Bindings> as ambient_wasm::shared::module::ModuleStateBehavior>::run::haf071a94da094298",
+            18073
+          ],
+          [
+            "ambient_wasm::shared::systems::{{closure}}::hbce7aae67e682bb4",
+            18061
+          ],
+          [
+            "ambient_wasm::shared::wit::exports::ambient::bindings::guest::Guest::call_exec::h0953b5bb02986ed0",
+            18043
+          ],
+          [
+            "js_sys::Function::apply::ha23c08dc87c5e725",
+            17948
+          ]
+        ],
+        "note": "Sample counts across entire capture, not trimmed window or CPU durations; inclusive rows overlap"
+      }
+    },
+    {
+      "file": "wingrivals-gameplay-2000x878-2026-11-16.json.gz",
+      "url": "http://127.0.0.1:5173/?userId=wing-profile&gameplayProfile=1&profileWidth=2000&profileHeight=878",
+      "rendererPid": 17639,
+      "windowStartTraceUs": 272098754981,
+      "windowEndTraceUs": 272127524470,
+      "windowSeconds": 28.769489,
+      "measurement": "Chrome renderer callback/compositor/presentation trace; not external displayed FPS",
+      "BeginFrame": {
+        "events": 1726,
+        "ratePerSecond": 59.998927323525415,
+        "intervals": {
+          "count": 1725,
+          "sumMs": 28750.514,
+          "p50Ms": 16.666,
+          "p99Ms": 17.659,
+          "maxMs": 17.683
+        },
+        "over33_333Ms": 0
+      },
+      "FireAnimationFrame": {
+        "events": 850,
+        "ratePerSecond": 29.569629197546437,
+        "intervals": {
+          "count": 849,
+          "sumMs": 28711.892,
+          "p50Ms": 35.218,
+          "p99Ms": 71.944,
+          "maxMs": 86.135
+        },
+        "over33_333Ms": 489,
+        "callbackDuration": {
+          "count": 850,
+          "sumMs": 8896.257,
+          "p50Ms": 10.957,
+          "p99Ms": 16.074,
+          "maxMs": 33.579
+        }
+      },
+      "DrawFrame": {
+        "events": 850,
+        "ratePerSecond": 29.569585942904435,
+        "intervals": {
+          "count": 849,
+          "sumMs": 28711.934,
+          "p50Ms": 35.281,
+          "p99Ms": 72.033,
+          "maxMs": 80.687
+        },
+        "over33_333Ms": 494
+      },
+      "AnimationFrame::Presentation": {
+        "events": 850,
+        "ratePerSecond": 29.564997550179534,
+        "intervals": {
+          "count": 849,
+          "sumMs": 28716.39,
+          "p50Ms": 33.333,
+          "p99Ms": 66.666,
+          "maxMs": 83.332
+        },
+        "over33_333Ms": 295
+      },
+      "gc": {
+        "MinorGC": {
+          "count": 18,
+          "sumMs": 100.957,
+          "p50Ms": 6.121,
+          "p99Ms": 9.244,
+          "maxMs": 9.244
+        },
+        "MajorGC": {
+          "count": 3,
+          "sumMs": 18.017,
+          "p50Ms": 3.731,
+          "p99Ms": 11.327,
+          "maxMs": 11.327
+        }
+      },
+      "compositorReporterStates": {
+        "STATE_DROPPED": 876,
+        "STATE_PRESENTED_ALL": 850,
+        "STATE_PRESENTED_PARTIAL": 850
+      },
+      "wholeCaptureCpuSamples": {
+        "negativeSampleDeltaCount": 2100,
+        "samples": 239452,
+        "idleSamples": 150002,
+        "topSelfSampleCounts": [
+          [
+            "(idle)",
+            150002
+          ],
+          [
+            "(program)",
+            9202
+          ],
+          [
+            "ambient_ecs::archetype::Archetype::next_frame::h3f75fd6b522126d4",
+            3088
+          ],
+          [
+            "requestAnimationFrame",
+            2501
+          ],
+          [
+            "wasm-to-js",
+            2153
+          ],
+          [
+            "setTimeout",
+            2125
+          ],
+          [
+            "clearTimeout",
+            1962
+          ],
+          [
+            "ambient_ecs::World::add_components::hd4e11755b5bb0250",
+            1802
+          ],
+          [
+            "",
+            1746
+          ],
+          [
+            "ambient_ecs::query::Query::iter::h3f4ef8bdf0395d5d",
+            1573
+          ],
+          [
+            "decode",
+            1559
+          ],
+          [
+            "writeBuffer",
+            1170
+          ],
+          [
+            "_ZN74_$LT$std..hash..random..RandomState$u20$as$u20$core..hash..BuildHasher$GT$12build_hasher17hd6b06868102b0225E",
+            878
+          ],
+          [
+            "_ZN69_$LT$core..hash..sip..Sip13Rounds$u20$as$u20$core..hash..sip..Sip$GT$8d_rounds17h04a7bea39f19ec7cE",
+            852
+          ],
+          [
+            "__wbg_buffer_f5b7059c439f330d",
+            836
+          ]
+        ],
+        "topInclusiveSampleCounts": [
+          [
+            "(root)",
+            239452
+          ],
+          [
+            "(idle)",
+            150002
+          ],
+          [
+            "real",
+            78046
+          ],
+          [
+            "js-to-wasm:ii:",
+            69195
+          ],
+          [
+            "__wbg_adapter_194",
+            69178
+          ],
+          [
+            "<dyn core::ops::function::FnMut<()>+Output = R as wasm_bindgen::closure::WasmClosure>::describe::invoke::h8b21135d2a84f8cb",
+            69157
+          ],
+          [
+            "winit::platform_impl::platform::backend::timeout::AnimationFrameRequest::new::{{closure}}::he84a69799b01fd8d",
+            69152
+          ],
+          [
+            "winit::platform_impl::platform::event_loop::runner::Shared<T>::run_until_cleared::h7ad189368831ccba",
+            69148
+          ],
+          [
+            "winit::platform_impl::platform::event_loop::runner::Shared<T>::handle_event::h93cb2ed2a8b47c69",
+            66346
+          ],
+          [
+            "winit::platform_impl::platform::event_loop::EventLoop<T>::spawn::{{closure}}::h73bc97c3287e55d8",
+            66325
+          ],
+          [
+            "ambient_app::App::handle_static_event::h0714f227d0770265",
+            66292
+          ],
+          [
+            "<ambient_ecs::query::SystemGroup<E> as ambient_ecs::query::System<E>>::run::h027e366ed4167545",
+            59136
+          ],
+          [
+            "<ambient_ecs::query::SystemGroup<E> as ambient_ecs::query::System<E>>::run::h19ea4c44cc3fba73",
+            58414
+          ],
+          [
+            "<ambient_ecs::query::FnSystem<E> as ambient_ecs::query::System<E>>::run::hf33ddc37df888b30",
+            56652
+          ],
+          [
+            "ambient_ecs::query::TypedReadQuery<R>::to_system_with_name::{{closure}}::h54240f42ce2ab371",
+            56640
+          ],
+          [
+            "ambient_element::tree::ElementTree::update::h7e6d3d6af63d815c",
+            56588
+          ],
+          [
+            "ambient_network::web::client::run_game_logic::{{closure}}::h0ebb657efe6ca178",
+            54999
+          ],
+          [
+            "ambient_network::client_game_state::ClientGameState::on_frame::h7e1b39d7720f0003",
+            54951
+          ],
+          [
+            "wasm-to-js",
+            54076
+          ],
+          [
+            "<ambient_ecs::query::SystemGroup<E> as ambient_ecs::query::System<E>>::run::h9a16da8407e8a290",
+            44899
+          ],
+          [
+            "handleError",
+            40778
+          ],
+          [
+            "",
+            40771
+          ],
+          [
+            "<ambient_timings::SystemWrapper<S> as ambient_ecs::query::System<E>>::run::hdcee8e81c9387b63",
+            35288
+          ],
+          [
+            "<ambient_ecs::query::SystemGroup<E> as ambient_ecs::query::System<E>>::run::hd45d8faa8430b5ae",
+            35215
+          ],
+          [
+            "<ambient_ecs::query::FnSystem<E> as ambient_ecs::query::System<E>>::run::hb7900f014d793021",
+            35186
+          ],
+          [
+            "ambient_wasm::shared::message::run::hcee06d8639132803",
+            35046
+          ],
+          [
+            "ambient_wasm::shared::systems::{{closure}}::hbce7aae67e682bb4",
+            34976
+          ],
+          [
+            "ambient_wasm::shared::run::hce7a2a0529120a3d",
+            34926
+          ],
+          [
+            "<ambient_wasm::shared::module::InstanceState<Bindings> as ambient_wasm::shared::module::ModuleStateBehavior>::run::haf071a94da094298",
+            34902
+          ],
+          [
+            "ambient_wasm::shared::wit::exports::ambient::bindings::guest::Guest::call_exec::h0953b5bb02986ed0",
+            34861
+          ]
+        ],
+        "note": "Sample counts across entire capture, not trimmed window or CPU durations; inclusive rows overlap"
+      }
+    },
+    {
+      "file": "wingrivals-gameplay-light-2000x878-2026-11-16.json.gz",
+      "url": "http://127.0.0.1:5173/?userId=wing-profile&gameplayProfile=1&profileWidth=2000&profileHeight=878",
+      "rendererPid": 17639,
+      "windowStartTraceUs": 272412832034,
+      "windowEndTraceUs": 272433915950,
+      "windowSeconds": 21.083916,
+      "measurement": "Chrome renderer callback/compositor/presentation trace; not external displayed FPS",
+      "BeginFrame": {
+        "events": 1267,
+        "ratePerSecond": 60.04873623734903,
+        "intervals": {
+          "count": 1266,
+          "sumMs": 21082.875,
+          "p50Ms": 16.666,
+          "p99Ms": 17.668,
+          "maxMs": 17.677
+        },
+        "over33_333Ms": 0
+      },
+      "FireAnimationFrame": {
+        "events": 632,
+        "ratePerSecond": 29.978255075518124,
+        "intervals": {
+          "count": 631,
+          "sumMs": 21048.59,
+          "p50Ms": 36.192,
+          "p99Ms": 59.766,
+          "maxMs": 64.398
+        },
+        "over33_333Ms": 422,
+        "callbackDuration": {
+          "count": 632,
+          "sumMs": 6125.712,
+          "p50Ms": 10.562,
+          "p99Ms": 13.87,
+          "maxMs": 17.673
+        }
+      },
+      "DrawFrame": {
+        "events": 632,
+        "ratePerSecond": 29.978249378557067,
+        "intervals": {
+          "count": 631,
+          "sumMs": 21048.594,
+          "p50Ms": 36.202,
+          "p99Ms": 60.307,
+          "maxMs": 64.18
+        },
+        "over33_333Ms": 423
+      },
+      "AnimationFrame::Presentation": {
+        "events": 632,
+        "ratePerSecond": 30.00064945938449,
+        "intervals": {
+          "count": 631,
+          "sumMs": 21032.878,
+          "p50Ms": 33.333,
+          "p99Ms": 49.999,
+          "maxMs": 66.665
+        },
+        "over33_333Ms": 162
+      },
+      "gc": {
+        "MinorGC": {
+          "count": 12,
+          "sumMs": 81.402,
+          "p50Ms": 7.329,
+          "p99Ms": 9.902,
+          "maxMs": 9.902
+        },
+        "MajorGC": {
+          "count": 1,
+          "sumMs": 5.129,
+          "p50Ms": 5.129,
+          "p99Ms": 5.129,
+          "maxMs": 5.129
+        }
+      },
+      "compositorReporterStates": {
+        "STATE_PRESENTED_ALL": 633,
+        "STATE_PRESENTED_PARTIAL": 633,
+        "STATE_DROPPED": 634
+      },
+      "wholeCaptureCpuSamples": {
+        "negativeSampleDeltaCount": 0,
+        "samples": 0,
+        "idleSamples": 0,
+        "topSelfSampleCounts": [],
+        "topInclusiveSampleCounts": [],
+        "note": "Sample counts across entire capture, not trimmed window or CPU durations; inclusive rows overlap"
+      }
+    }
+  ]
+}

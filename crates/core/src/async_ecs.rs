@@ -1,5 +1,8 @@
 use ambient_ecs::{components, Entity, FnSystem, Resource, SystemGroup, World};
 use ambient_sys::time::Instant;
+use std::time::Duration;
+#[path = "async_ecs_budget.rs"]
+mod budget;
 
 components!("ecs", {
     @[Resource]
@@ -13,11 +16,23 @@ pub type AsyncEcsAction = Box<dyn FnOnce(&mut World) + Sync + Send>;
 pub struct AsyncRun(
     flume::Sender<AsyncEcsAction>,
     Option<flume::Receiver<AsyncEcsAction>>,
+    Duration,
+    usize,
 );
 impl AsyncRun {
     fn new() -> Self {
         let (tx, rx) = flume::unbounded();
-        Self(tx, Some(rx))
+        Self(tx, Some(rx), Duration::from_millis(50), usize::MAX)
+    }
+    /// A cooperative limit between actions. One synchronous action can exceed it.
+    /// Set only on the world's owning AsyncRun resource, before running its systems.
+    pub fn set_frame_budget(&mut self, duration: Duration, max_actions: usize) {
+        assert!(
+            !duration.is_zero() && max_actions > 0,
+            "Async ECS budget must permit progress"
+        );
+        self.2 = duration;
+        self.3 = max_actions;
     }
     pub fn run<F: FnOnce(&mut World) + Sync + Send + 'static>(&self, action: F) {
         self.0.send(Box::new(action)).ok();
@@ -38,15 +53,23 @@ pub fn async_ecs_systems() -> SystemGroup {
         "async_ecs_systems",
         vec![Box::new(FnSystem::new(move |world, _| {
             let start = Instant::now();
-            let rx = world.resource_mut(async_run()).1.take().unwrap();
-            for action in rx.try_iter() {
-                action(world);
-                if Instant::now().duration_since(start).as_millis() > 50 {
-                    let remaining = rx.len();
-                    if remaining > 0 {
-                        tracing::warn!("async ecs timeout. Remaining actions: {remaining}");
-                    }
-                    break;
+            let resource = world.resource_mut(async_run());
+            let budget = resource.2;
+            let max_actions = resource.3;
+            let rx = resource.1.take().unwrap();
+            budget::drain_budgeted(
+                rx.try_iter(),
+                budget,
+                max_actions,
+                || Instant::now().duration_since(start),
+                |action| action(world),
+            );
+            let remaining = rx.len();
+            if remaining > 0 {
+                if budget == Duration::from_millis(50) && max_actions == usize::MAX {
+                    tracing::warn!("async ecs timeout. Remaining actions: {remaining}");
+                } else {
+                    tracing::debug!("async ecs budget reached. Remaining actions: {remaining}");
                 }
             }
             world.resource_mut(async_run()).1 = Some(rx);

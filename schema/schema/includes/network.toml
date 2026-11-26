@@ -28,3 +28,15 @@ type = "Empty"
 name = "No sync"
 description = "If attached, this entity will not be synchronized to clients."
 attributes = ["Debuggable", "Networked", "Store"]
+
+[components.prediction_status]
+type = "Vec4"
+name = "Prediction status"
+description = "Local simulation diagnostics: active flag, pending command count, snapshot age seconds, and carried simulation seconds."
+attributes = ["Debuggable", "Resource"]
+
+[components.prediction_epoch]
+type = "U32"
+name = "Prediction epoch"
+description = "Local predicted movement epoch, for diagnosing resynchronization."
+attributes = ["Debuggable", "Resource"]

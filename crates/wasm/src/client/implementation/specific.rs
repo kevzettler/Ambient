@@ -15,7 +15,7 @@ use ambient_ecs::generated::input::messages::ClipboardGet;
 use ambient_gpu::texture::Texture;
 use ambient_input::{player_prev_raw_input, player_raw_input};
 use ambient_native_std::mesh::MeshBuilder;
-use ambient_network::client::client_state;
+use ambient_network::client::client_transport;
 use ambient_procedurals::{
     new_material_handle, new_mesh_handle, new_sampler_handle, new_texture_handle,
     procedural_storage,
@@ -52,10 +52,10 @@ impl wit::client_message::Host for Bindings {
         match target {
             WitTarget::ServerUnreliable | WitTarget::ServerReliable => {
                 let connection = world
-                    .resource(client_state())
+                    .resource(client_transport())
                     .as_ref()
-                    .context("no game client")?
-                    .transport
+                    .context("no game transport")?
+                    .0
                     .clone();
 
                 message::send_networked(

@@ -27,6 +27,9 @@ use crate::{
 components!("network::client", {
     @[Resource]
     client_state: Option<ClientState>,
+    /// Transport-only guest dependency; does not retain a renderer or GPU world.
+    @[Resource]
+    client_transport: Option<ClientTransport>,
     @[Resource]
     bi_stream_handlers: BiStreamHandlers,
     @[Resource]
@@ -80,6 +83,25 @@ pub trait NetworkTransport: 'static + Send + Sync {
     fn send_datagram(&self, id: u32, data: Bytes) -> BoxFuture<Result<(), NetworkError>>;
 }
 
+/// Cloneable transport handle usable by a CPU-only simulation world.
+#[derive(Clone)]
+pub struct ClientTransport(pub Arc<dyn NetworkTransport>);
+impl ClientTransport {
+    /// Existing editor RPC on the transport-only owner. No renderer/App state.
+    pub async fn apply_world_diff(&self, diff: ambient_ecs::WorldDiff) -> Result<(), NetworkError> {
+        let mut registry = RpcRegistry::new();
+        crate::rpc::register_server_rpcs(&mut registry);
+        rpc_request(&*self.0, Arc::new(registry), crate::rpc::rpc_world_diff, diff).await
+    }
+}
+impl Debug for ClientTransport {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("ClientTransport")
+            .field(&self.0.type_name())
+            .finish()
+    }
+}
+
 pub(crate) enum Control {
     Disconnect,
 }
@@ -113,6 +135,10 @@ impl ClientState {
         game_state: Arc<Mutex<ClientGameState>>,
         user_id: String,
     ) -> Self {
+        game_state
+            .lock()
+            .world
+            .add_resource(client_transport(), Some(ClientTransport(transport.clone())));
         Self {
             transport,
             rpc_registry,

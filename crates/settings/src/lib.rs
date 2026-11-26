@@ -108,30 +108,14 @@ impl SyncAssetKey<Settings> for SettingsKey {
     fn load(&self, _assets: ambient_native_std::asset_cache::AssetCache) -> Settings {
         #[cfg(target_os = "unknown")]
         {
-            use js_sys::Reflect;
-            let nav = web_sys::window().unwrap().navigator();
-            let ua = Reflect::get(&nav, &"userAgentData".into()).ok();
-            let platform = ua
-                .and_then(|ua| Reflect::get(&ua, &"platform".into()).ok())
-                .and_then(|v| v.as_string());
-
-            tracing::debug!(?platform, "Detected user agent platform");
-            if platform.as_deref() == Some("Windows") {
-                Settings {
-                    render: RenderSettings {
-                        render_mode: Some(RenderMode::Direct),
-                        ..Default::default()
-                    },
+            // Browser platforms already share the Direct-rendering default.
+            // Keep settings loading independent of Window so workers can use it too.
+            Settings {
+                render: RenderSettings {
+                    render_mode: Some(RenderMode::Direct),
                     ..Default::default()
-                }
-            } else {
-                Settings {
-                    render: RenderSettings {
-                        render_mode: Some(RenderMode::Direct),
-                        ..Default::default()
-                    },
-                    ..Default::default()
-                }
+                },
+                ..Default::default()
             }
         }
         #[cfg(not(target_os = "unknown"))]

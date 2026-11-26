@@ -84,6 +84,8 @@ impl SyncAssetKey<RendererResources> for RendererResourcesKey {
 pub struct RendererConfig {
     pub scene: Component<()>,
     pub forward: bool,
+    /// UI-only passes must not redraw world-space overlays such as the sky.
+    pub render_overlays: bool,
     pub shadows: bool,
     pub shadow_map_resolution: u32,
     pub shadow_cascades: u32,
@@ -95,6 +97,7 @@ impl Default for RendererConfig {
         Self {
             scene: ui_scene(),
             forward: true,
+            render_overlays: true,
             shadows: true,
             shadow_map_resolution: 1024,
             shadow_cascades: 5,
@@ -168,6 +171,9 @@ pub trait SubRenderer: std::fmt::Debug + Send + Sync {
 pub struct Renderer {
     pub config: RendererConfig,
     pub shader_debug_params: ShaderDebugParams,
+    /// Opt-in CPU diagnostics; off for ordinary renderer instances.
+    pub cpu_profile_enabled: bool,
+    pub cpu_profile: [f64; 6],
     mesh_meta_layout: Arc<BindGroupLayout>,
 
     culling: Culling,
@@ -296,6 +302,8 @@ impl Renderer {
             mesh_meta_layout: renderer_resources.mesh_meta_layout,
             config,
             shader_debug_params: Default::default(),
+            cpu_profile_enabled: false,
+            cpu_profile: [0.; 6],
             post_forward: Default::default(),
             post_transparent: Default::default(),
         }
@@ -310,6 +318,10 @@ impl Renderer {
         target: RendererTarget,
         clear: Option<Color>,
     ) {
+        let mut cpu_started = self
+            .cpu_profile_enabled
+            .then(ambient_sys::time::Instant::now);
+        let mut cpu_profile = [0.; 6];
         let _span = debug_span!("Renderer.render", label = world.name()).entered();
         profiling::scope!("Renderer.render", world.name());
 
@@ -352,12 +364,14 @@ impl Renderer {
             world.resource_opt(local_user_id()),
         )
         .unwrap_or_default();
+        cpu_phase(&mut cpu_started, &mut cpu_profile, 0);
         {
             profiling::scope!("Update");
             self.culling.run(gpu, encoder, world);
+            cpu_phase(&mut cpu_started, &mut cpu_profile, 1);
 
             self.forward_collect_state.set_camera(gpu, 0);
-            self.overlays.update(gpu, &assets, world);
+            if self.config.render_overlays { self.overlays.update(gpu, &assets, world); }
 
             if let Some(forward) = &mut self.forward {
                 forward.update(gpu, &assets, world);
@@ -383,6 +397,7 @@ impl Renderer {
             );
         }
 
+        cpu_phase(&mut cpu_started, &mut cpu_profile, 2);
         if let Some(shadows) = &mut self.shadows {
             shadows.update(gpu, &assets, world);
         }
@@ -425,6 +440,7 @@ impl Renderer {
             );
         }
 
+        cpu_phase(&mut cpu_started, &mut cpu_profile, 3);
         {
             profiling::scope!("Forward");
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -505,8 +521,9 @@ impl Renderer {
             );
         }
 
-        self.overlays
-            .render(encoder, &target, &bind_groups, &mesh_buffer);
+        if self.config.render_overlays {
+            self.overlays.render(encoder, &target, &bind_groups, &mesh_buffer);
+        }
 
         if let RendererTarget::Target(target) = &target {
             encoder.copy_texture_to_texture(
@@ -562,6 +579,7 @@ impl Renderer {
             }
         }
 
+        cpu_phase(&mut cpu_started, &mut cpu_profile, 4);
         if let Some(post_transparent) = &mut self.post_transparent {
             post_transparent.render(
                 gpu,
@@ -584,6 +602,8 @@ impl Renderer {
             &bind_groups,
             &mesh_buffer,
         );
+        cpu_phase(&mut cpu_started, &mut cpu_profile, 5);
+        self.cpu_profile = cpu_profile;
     }
 
     pub fn dump_to_tmp_file(&self) {
@@ -713,4 +733,16 @@ fn create_mesh_meta_bind_group(
         }],
         label: Some("mesh_meta"),
     })
+}
+
+fn cpu_phase(
+    started: &mut Option<ambient_sys::time::Instant>,
+    profile: &mut [f64; 6],
+    index: usize,
+) {
+    if let Some(previous) = started {
+        let now = ambient_sys::time::Instant::now();
+        profile[index] = now.duration_since(*previous).as_secs_f64() * 1000.;
+        *previous = now;
+    }
 }

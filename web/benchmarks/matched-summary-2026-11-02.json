@@ -1,0 +1,71 @@
+{
+  "contract": [
+    "static-cubes-native-hud-v1",
+    16,
+    {
+      "width": 2000,
+      "height": 878
+    },
+    2,
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+  ],
+  "measurement": "callback timing; presentation unmeasured",
+  "samples": [
+    {
+      "file": "matched-legacy-a1-2026-11-02.json",
+      "pipeline": "legacy-app-client-game-state",
+      "frames": 900,
+      "presentCalls": 900,
+      "seconds": 15.001,
+      "callbackHz": 60.0033973002476,
+      "executionP99Ms": 17.974999999998545,
+      "executionMaxMs": 20.840000000000146,
+      "cpuP99Ms": 4.8950000000040745,
+      "over16_667": 440,
+      "over17_667": 43,
+      "over33_333": 0
+    },
+    {
+      "file": "matched-worker-b1-2026-11-02.json",
+      "pipeline": "independent-worker-runtime",
+      "frames": 900,
+      "presentCalls": 900,
+      "seconds": 15.003715000003575,
+      "callbackHz": 59.99985317058899,
+      "executionP99Ms": 18.424999997019768,
+      "executionMaxMs": 25.395000010728836,
+      "cpuP99Ms": 3.9200000017881393,
+      "over16_667": 458,
+      "over17_667": 48,
+      "over33_333": 0
+    },
+    {
+      "file": "matched-legacy-a2-2026-11-02.json",
+      "pipeline": "legacy-app-client-game-state",
+      "frames": 900,
+      "presentCalls": 900,
+      "seconds": 15.001,
+      "callbackHz": 60.00455874456314,
+      "executionP99Ms": 18.1150000000016,
+      "executionMaxMs": 20.979999999999563,
+      "cpuP99Ms": 4.3400000000001455,
+      "over16_667": 451,
+      "over17_667": 64,
+      "over33_333": 0
+    },
+    {
+      "file": "matched-worker-b2-2026-11-02.json",
+      "pipeline": "independent-worker-runtime",
+      "frames": 901,
+      "presentCalls": 901,
+      "seconds": 15.004745000004768,
+      "callbackHz": 60.003040153996324,
+      "executionP99Ms": 17.945000007748604,
+      "executionMaxMs": 19.45499999821186,
+      "cpuP99Ms": 3.7749999910593033,
+      "over16_667": 462,
+      "over17_667": 54,
+      "over33_333": 0
+    }
+  ]
+}
