@@ -1,7 +1,7 @@
 use ambient_api::{
     core::{
         player::components::{is_player, user_id},
-        rendering::components::{double_sided, local_bounding_aabb_max},
+        rendering::components::{double_sided, local_bounding_aabb_max, visible},
         transform::components::local_to_world,
     },
     element::{use_entity_component, use_frame, use_query, use_state},
@@ -41,7 +41,9 @@ fn use_active_camera(hooks: &mut Hooks) -> Option<EntityId> {
 
 #[element_component]
 fn Nameplate(hooks: &mut Hooks, player_id: EntityId) -> Element {
-    if use_entity_component(hooks, player_id, hide()).is_some() {
+    let hidden = use_entity_component(hooks, player_id, hide()).is_some();
+    let shown = use_entity_component(hooks, player_id, visible()).unwrap_or(true);
+    if hidden || !shown {
         return Element::new();
     }
 

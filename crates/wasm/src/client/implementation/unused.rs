@@ -89,6 +89,10 @@ impl wit::server_physics::Host for Bindings {
         unsupported()
     }
 
+    fn sweep_sphere(&mut self, _target: wit::types::EntityId, _origin: wit::types::Vec3,
+        _displacement: wit::types::Vec3, _radius: f32)
+        -> anyhow::Result<Option<(f32, wit::types::Vec3)>> { unsupported() }
+
     fn raycast_first(
         &mut self,
         _origin: wit::types::Vec3,

@@ -165,6 +165,14 @@ impl shared::wit::server_physics::Host for Bindings {
         )
     }
 
+    fn sweep_sphere(&mut self, target: wit::types::EntityId, origin: wit::types::Vec3,
+        displacement: wit::types::Vec3, radius: f32)
+        -> anyhow::Result<Option<(f32, wit::types::Vec3)>> {
+        Ok(ambient_physics::intersection::sweep_sphere(self.world(), target.from_bindgen(),
+            origin.from_bindgen(), displacement.from_bindgen(), radius)
+            .map(|(distance, normal)| (distance, normal.into_bindgen())))
+    }
+
     fn raycast_first(
         &mut self,
         origin: wit::types::Vec3,

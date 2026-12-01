@@ -35,6 +35,7 @@ ordered-float = { workspace = true }
 tokio = { workspace = true }
 
 [dev-dependencies]
+serde_json = { workspace = true }
 ambient_app = { path = "../app" , version = "0.3.2-dev" }
 ambient_renderer = { path = "../renderer" , version = "0.3.2-dev" }
 ambient_primitives = { path = "../primitives" , version = "0.3.2-dev" }

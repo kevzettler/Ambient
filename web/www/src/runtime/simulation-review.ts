@@ -75,7 +75,13 @@ function showEntities(entities: any[]) {
 entitySelect.onchange = () => {
     const row = inspected.find(([id])=>id===entitySelect.value);
     // serde_wasm_bindgen represents ECS maps as Map rather than plain objects.
-    entityData.textContent = JSON.stringify(row,(_key,value)=>value instanceof Map ? Object.fromEntries(value) : value,2);
+    // Put gameplay/lifecycle values before large matrices in the inspector.
+    const data = row?.[2];
+    const entries = data instanceof Map ? [...data.entries()] : Object.entries(data ?? {});
+    const priority = (key: string) => /::(user_id|current_hit_points|is_dead|visible|translation|hitpoints_owner_id|spawn_parent)$/.test(key) ? 0 : 1;
+    entries.sort(([a],[b]) => priority(a)-priority(b));
+    entityData.textContent = JSON.stringify(row ? [row[0],row[1],Object.fromEntries(entries)] : row,
+        (_key,value)=>value instanceof Map ? Object.fromEntries(value) : value,2);
 };
 document.querySelector<HTMLButtonElement>('#inspect')!.onclick = () => session?.inspect();
 document.querySelector<HTMLButtonElement>('#apply-diff')!.onclick = () => {

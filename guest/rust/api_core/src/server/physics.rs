@@ -235,3 +235,11 @@ pub fn set_character_foot_position(entity: EntityId, position: Vec3) {
         position.into_bindgen(),
     );
 }
+
+/// Sweep a sphere against physical shapes beneath a hierarchy root. Returns the
+/// first hit distance and outward world-space normal, including initial overlap.
+pub fn sweep_sphere(target: EntityId, origin: Vec3, displacement: Vec3, radius: f32)
+    -> Option<(f32, Vec3)> {
+    wit::server_physics::sweep_sphere(target.into_bindgen(), origin.into_bindgen(),
+        displacement.into_bindgen(), radius).map(|(distance, normal)| (distance, normal.from_bindgen()))
+}

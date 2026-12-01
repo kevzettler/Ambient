@@ -20,7 +20,7 @@ The handoff has fixed steady-state storage. This does **not** mean the whole ECS
 
 Ambient compiled assets and Rust/wgpu remain in use. The render worker handles model/primitive/sky and rect/line/text resources. Original guest HUD and nameplate hooks run alongside CPU layout; changed font intrinsic dimensions return with slot/generation/source validation.
 
-`rendering::visible` is replicated declarative visibility: absent means true, and false on an ancestor hides the subtree without unloading its assets. Renderer-owned scene membership is not gameplay visibility state. `transform::presentation_pose` is a client-only override, applied before transform propagation while authoritative transforms remain intact.
+`rendering::visible` is replicated declarative visibility: absent means true, and false on an ancestor hides the subtree without unloading its assets. Renderer-owned scene membership is not gameplay visibility state. Player nameplates honor the visibility flag as well as their explicit hide setting. `transform::presentation_pose` is a client-only override, applied before transform propagation while authoritative transforms remain intact.
 
 Wing Rivals movement uses fixed 60 Hz prediction, authoritative reconciliation and remote interpolation. Local projectiles have bounded presentation extrapolation on the owner's prediction timeline. First-shot feedback remains server-driven; remote projectile interpolation and a complete predicted weapon system are not implemented. See [networking](NETWORK_PREDICTION.md).
 

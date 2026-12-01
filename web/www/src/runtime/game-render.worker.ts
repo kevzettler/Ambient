@@ -71,7 +71,7 @@ function frame(time: number) {
             ready = true; host.postMessage({ type: 'ready', actor: 'render', gpuDevices: ownership.devices });
         }
         if (diagnostics && performance.now() - lastReport >= 1000) {
-            host.postMessage({ type: 'render-status', frames, snapshotSequence: sequence,
+            host.postMessage({ type: 'render-status', frames, snapshotSequence: sequence, entities: renderer!.world_entity_count(),
                 roots: lifecycle.activeCount, layoutRevision, resourcesReady: renderer!.resources_ready(), gpuDevices: ownership.devices });
             lastReport = performance.now();
         }

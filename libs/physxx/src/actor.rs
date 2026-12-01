@@ -112,6 +112,8 @@ pub trait PxRigidActor {
     fn detach_shape(&self, shape: &PxShape, wake_on_lost_touch: bool);
     fn get_nb_shapes(&self) -> u32;
     fn get_shapes(&self) -> Vec<PxShape>;
+    /// Visit every attached shape without allocating a temporary vector.
+    fn for_each_shape(&self, visit: &mut dyn FnMut(&PxShape));
     /// This returns a list of shapes, but it doesn't increment the refcount for each shape. This means
     /// that the shapes cannot be stored, and will only be valid as long as the rigid actor is valid.
     fn borrow_shapes(&self) -> Vec<PxShape>;
@@ -135,6 +137,14 @@ impl<T: AsPxRigidActor + 'static> PxRigidActor for T {
     }
     fn get_nb_shapes(&self) -> u32 {
         unsafe { physx_sys::PxRigidActor_getNbShapes(self.as_rigid_actor().0) }
+    }
+    fn for_each_shape(&self, visit: &mut dyn FnMut(&PxShape)) {
+        for index in 0..self.get_nb_shapes() {
+            let mut shape = std::ptr::null_mut();
+            let count = unsafe { physx_sys::PxRigidActor_getShapes(
+                self.as_rigid_actor().0, &mut shape, 1, index) };
+            if count == 1 && !shape.is_null() { visit(&PxShape(shape, 0)); }
+        }
     }
     fn borrow_shapes(&self) -> Vec<PxShape> {
         let capacity = self.get_nb_shapes();
